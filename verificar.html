@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificar documento · Lana Rosa</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#efebeb;color:#2b2330;display:flex;justify-content:center;padding:24px 16px}
+.t{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+h1{font-size:18px;margin:0 0 4px}.s{font-size:13px;color:#6b6270;margin:0 0 16px}
+.ok,.mal,.av{padding:12px;border-radius:10px;font-weight:600;margin-bottom:12px}
+.ok{background:#e6f4ef;color:#1f7a5a}.mal{background:#fbe9ec;color:#b23a48}.av{background:#fff3e0;color:#c98a1f}
+dl{margin:0}dt{font-size:12px;color:#6b6270;margin-top:10px}dd{margin:2px 0 0;font-size:15px}
+</style></head><body><div class="t">
+<h1>Verificación de documento</h1><p class="s">Lana Rosa — Sistema Operativo</p>
+<div id="r">Verificando…</div></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const supabase = createClient('https://ngjoognzvehwjtpqwrqe.supabase.co', 'sb_publishable_2TQ_piaHlSMHa79zjmOOXg_6bEwgkKD', { db: { schema: 'sistema_operativo' } });
+const q = new URLSearchParams(location.search);
+const r = document.getElementById('r');
+const esc = s => String(s ?? '—').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+(async () => {
+  const { data, error } = await supabase.rpc('fn_verificar_documento', { p_codigo: q.get('c') || '', p_version: q.get('v') || '', p_huella: q.get('h') || '' });
+  if (error) { r.innerHTML = '<div class="av">No se pudo verificar ahora. Intenta de nuevo.</div>'; return; }
+  if (!data || !data.valido) { r.innerHTML = '<div class="mal">No se pudo verificar este documento. Puede ser una copia alterada o no controlada.</div>'; return; }
+  const vigente = data.estado === 'vigente' && data.es_version_actual;
+  r.innerHTML = (vigente ? '<div class="ok">✓ Documento auténtico y vigente</div>' : '<div class="av">Documento auténtico, pero NO vigente (' + esc(String(data.estado).replace('_',' ')) + (data.es_version_actual ? '' : ', versión anterior') + ')</div>')
+    + '<dl><dt>Código</dt><dd>' + esc(data.codigo) + '</dd><dt>Nombre</dt><dd>' + esc(data.nombre) + '</dd><dt>Versión</dt><dd>' + esc(data.version) + '</dd><dt>Vigente hasta</dt><dd>' + esc(data.vigente_hasta) + '</dd><dt>Verificado</dt><dd>' + new Date(data.verificado_en).toLocaleString('es-CO', { timeZone: 'America/Bogota' }) + '</dd></dl>';
+})();
+</script></body></html>

@@ -4382,7 +4382,7 @@ async function generarPdfDocumento(id) {
     const v = vers && vers[0];
     const huella = v && v.hash_sha256 ? v.hash_sha256 : null;
     const controlado = ['aprobado', 'vigente'].includes(d.estado) && !!huella;
-    const texto = 'LAROVA-SO|' + d.codigo + '|v' + d.version + '|' + (huella ? huella.slice(0, 16) : 'sin-huella');
+    const texto = 'https://lana-rosa.github.io/SO/verificar.html?c=' + encodeURIComponent(d.codigo) + '&v=' + encodeURIComponent(d.version) + '&h=' + (huella ? huella.slice(0, 16) : '');
     const qr = qrcode(0, 'M'); qr.addData(texto); qr.make();
     const { jsPDF } = window.jspdf; const pdf = new jsPDF();
     pdf.setFontSize(16); pdf.text('Lana Rosa — Sistema Operativo', 15, 20);
