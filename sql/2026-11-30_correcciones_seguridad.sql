@@ -1,4 +1,4 @@
--- Fase 1 — Correcciones de la revisión de seguridad (IA, 30-nov-2026). PROPUESTA, NO APLICADA (🔴).
+-- Fase 1 — Correcciones de la revisión de seguridad (IA, 30-nov-2026). APLICADA el 30-nov-2026 (migración so_correcciones_seguridad_ia) con el sí de Jennifer.
 -- 1) Lectura por proceso: se excluyen tablas con datos de personas o finanzas (solo administradoras).
 do $$ declare t text; begin
   foreach t in array array['evaluaciones_desempeno','competencias_empleado','accidentes_incidentes','gestion_accesos','cierres_financieros'] loop
