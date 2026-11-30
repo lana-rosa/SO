@@ -1,4 +1,4 @@
--- Fase 1 — Verificación pública del QR. PROPUESTA, NO APLICADA (🔴: abre UNA función a anon).
+-- Fase 1 — Verificación pública del QR. APLICADA el 30-nov-2026 (migración so_verificacion_publica_documentos) con el sí de Jennifer (abre UNA función a anon).
 -- Solo responde si código + versión + huella (≥16 hex de SHA-256) coinciden; si no, {"valido": false}.
 -- Devuelve únicamente: código, nombre, versión, estado, vigencia y si es la versión actual. Nada de personas ni archivos.
 create or replace function sistema_operativo.fn_verificar_documento(p_codigo text, p_version text, p_huella text)
