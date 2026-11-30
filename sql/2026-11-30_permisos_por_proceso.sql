@@ -1,4 +1,4 @@
--- Fase 1 — Permisos por proceso LEYENDO los permisos del ERP. PROPUESTA, NO APLICADA.
+-- Fase 1 — Permisos por proceso LEYENDO los permisos del ERP. APLICADA el 30-nov-2026 (migración so_permisos_lectura_por_proceso) con el sí de Jennifer.
 -- No crea administrador de usuarios paralelo: usa public.permisos_modulos_usuario (la tabla del ERP).
 -- Convención de claves (modulo_clave): 'so-proceso-PA-02', 'so-proceso-PM-02', ... (una por proceso).
 -- Quién otorga la clave: la pantalla de permisos del ERP (Chat 9). Sara/Jennifer (administrador) ven todo, como hoy.
