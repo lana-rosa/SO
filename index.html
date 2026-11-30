@@ -298,6 +298,8 @@
   .pill.en_curso, .pill.en_tratamiento{background:#fff3e0;color:var(--ambar);}
   .pill.cumplida, .pill.mitigado, .pill.cerrado, .pill.vigente, .pill.aprobado{background:#e6f4ef;color:var(--verde);}
   .pill.vencida{background:#fbe9e9;color:var(--rojo);}
+  body.solo-lectura [id^="btn-nuevo"], body.solo-lectura .btn-editar-fila{display:none !important;}
+  body.solo-lectura .select-estado{pointer-events:none;}
   .pill.cancelada, .pill.cancelado, .pill.obsoleto, .pill.anulado{background:var(--blanco-hueso);color:var(--tinta-suave);text-decoration:line-through;}
   .pill.planeacion, .pill.identificado, .pill.borrador{background:#eef2f6;color:var(--tinta-suave);}
   .pill.pausado, .pill.en_revision, .pill.amarillo{background:#fff3e0;color:var(--ambar);}
@@ -591,11 +593,17 @@ document.getElementById('btn-salir').addEventListener('click', async () => {
 // se cierra la sesión. La base además lo exige con RLS (esta comprobación no reemplaza a la base).
 // Para ampliar el acceso más adelante: usar los permisos del ERP (permisos_modulos_usuario), no una lista propia.
 async function esAdministradora() {
-  let ok = false;
+  let ok = false, soloLectura = false;
   try {
     const { data } = await supabase.schema('public').from('usuarios_roles').select('rol, activo').eq('user_id', sesionActual.user.id).maybeSingle();
-    ok = !!(data && data.activo && data.rol === 'administrador');
+    if (data && data.activo && data.rol === 'administrador') ok = true;
+    else if (data && data.activo) {
+      // No administradora: entra solo si el ERP le otorgó permiso a algún proceso (clave so-proceso-<CÓDIGO>).
+      const { data: permisos } = await supabase.schema('public').from('permisos_modulos_usuario').select('modulo_clave, otorgado').eq('user_id', sesionActual.user.id).like('modulo_clave', 'so-proceso-%').eq('otorgado', true);
+      if (permisos && permisos.length) { ok = true; soloLectura = true; }
+    }
   } catch (e) { ok = false; }
+  document.body.classList.toggle('solo-lectura', soloLectura);
   if (!ok) {
     await supabase.auth.signOut();
     sesionActual = null;
