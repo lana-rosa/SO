@@ -32,13 +32,13 @@ begin
 
   -- Flujo 30 días. Verificado contra la caché de septiembre: SALIDAS = gastos_departamentales (efectivo vs otros métodos) coincide exacto;
   -- ENTRADAS (total) = movimientos_caja_departamental tipo 'venta_externa_ingreso' coincide exacto (385.000 en la ventana de la caché).
-  -- [VERIFICAR con el ERP] el reparto de entradas entre efectivo y bancos (94.000 / 291.000 en septiembre): no coincide con el método de pago de ventas POS.
+  -- DECISIÓN DE JENNIFER (30-nov-2026, relayada por el Orquestador): todas las entradas cuentan como EFECTIVO; bancos = 0 (solo para este resumen; no cambia el ERP, el Worker ni la contabilidad).
   v_flujo := (select jsonb_build_object(
       'periodo', jsonb_build_object('desde', hoy - 30, 'hasta', hoy),
-      'efectivo', jsonb_build_object('entradas', null, 'salidas', s_ef),
-      'bancos',   jsonb_build_object('entradas', null, 'salidas', s_tot - s_ef),
+      'efectivo', jsonb_build_object('entradas', e_tot, 'salidas', s_ef),
+      'bancos',   jsonb_build_object('entradas', 0, 'salidas', s_tot - s_ef),
       'total_entradas', e_tot, 'total_salidas', s_tot, 'flujo_neto', e_tot - s_tot,
-      'fuente', 'entradas: caja departamental (venta_externa_ingreso); salidas: gastos departamentales; reparto de entradas pendiente')
+      'fuente', 'entradas: caja departamental (venta_externa_ingreso), todas como efectivo; salidas: gastos departamentales')
     from (select
       coalesce((select sum(monto) from movimientos_caja_departamental where tipo::text = 'venta_externa_ingreso' and (created_at at time zone 'America/Bogota')::date >= hoy-30),0) e_tot,
       coalesce((select sum(monto) from gastos_departamentales where (created_at at time zone 'America/Bogota')::date >= hoy-30),0) s_tot,
