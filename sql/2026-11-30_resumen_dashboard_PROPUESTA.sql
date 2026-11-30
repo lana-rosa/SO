@@ -30,16 +30,17 @@ begin
       'mes_actual',  (select jsonb_build_object('num', count(*), 'total', coalesce(sum(monto),0)) from ventas_academia where fecha >= ini_mes),
       'mes_anterior',(select jsonb_build_object('num', count(*), 'total', coalesce(sum(monto),0)) from ventas_academia where fecha >= ini_ant and fecha < ini_mes)));
 
-  -- Flujo 30 días: entradas = pagos de ventas POS completadas; salidas = gastos departamentales. [VERIFICAR] contra la definición del ERP (el extracto bancario está vacío y el Worker pudo usar otra fuente)
+  -- Flujo 30 días. Verificado contra la caché de septiembre: SALIDAS = gastos_departamentales (efectivo vs otros métodos) coincide exacto;
+  -- ENTRADAS (total) = movimientos_caja_departamental tipo 'venta_externa_ingreso' coincide exacto (385.000 en la ventana de la caché).
+  -- [VERIFICAR con el ERP] el reparto de entradas entre efectivo y bancos (94.000 / 291.000 en septiembre): no coincide con el método de pago de ventas POS.
   v_flujo := (select jsonb_build_object(
       'periodo', jsonb_build_object('desde', hoy - 30, 'hasta', hoy),
-      'efectivo', jsonb_build_object('entradas', e_ef, 'salidas', s_ef),
-      'bancos',   jsonb_build_object('entradas', e_tot - e_ef, 'salidas', s_tot - s_ef),
+      'efectivo', jsonb_build_object('entradas', null, 'salidas', s_ef),
+      'bancos',   jsonb_build_object('entradas', null, 'salidas', s_tot - s_ef),
       'total_entradas', e_tot, 'total_salidas', s_tot, 'flujo_neto', e_tot - s_tot,
-      'fuente', 'aproximada: pagos POS y gastos departamentales')
+      'fuente', 'entradas: caja departamental (venta_externa_ingreso); salidas: gastos departamentales; reparto de entradas pendiente')
     from (select
-      coalesce((select sum(p.monto) from ventas_pos_pagos p join ventas_pos v on v.id=p.venta_id where v.estado='completada' and (v.fecha at time zone 'America/Bogota')::date >= hoy-30),0) e_tot,
-      coalesce((select sum(p.monto) from ventas_pos_pagos p join ventas_pos v on v.id=p.venta_id where v.estado='completada' and p.metodo_pago ilike 'efectivo' and (v.fecha at time zone 'America/Bogota')::date >= hoy-30),0) e_ef,
+      coalesce((select sum(monto) from movimientos_caja_departamental where tipo::text = 'venta_externa_ingreso' and (created_at at time zone 'America/Bogota')::date >= hoy-30),0) e_tot,
       coalesce((select sum(monto) from gastos_departamentales where (created_at at time zone 'America/Bogota')::date >= hoy-30),0) s_tot,
       coalesce((select sum(monto) from gastos_departamentales where metodo_pago ilike 'efectivo' and (created_at at time zone 'America/Bogota')::date >= hoy-30),0) s_ef) q);
 
