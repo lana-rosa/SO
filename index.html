@@ -478,7 +478,7 @@
     <!-- ---- DOCUMENTOS ---- -->
     <section class="vista" data-vista="documentos">
       <div class="encabezado-vista"><h2>Documentos</h2><p>Documentos controlados de gestión, con versión y vigencia.</p></div>
-      <div class="barra-lista"><span></span><button class="btn-secundario" id="btn-nuevo-documento">+ Nuevo documento</button></div>
+      <div class="barra-lista"><span></span><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-secundario" id="btn-exportar-documentos">Exportar Excel</button><button class="btn-secundario" id="btn-nuevo-documento">+ Nuevo documento</button></span></div>
       <table class="tabla-simple">
         <thead><tr><th>Código</th><th>Nombre</th><th>Versión</th><th>Estado</th><th>Vence</th><th></th></tr></thead>
         <tbody id="tabla-documentos"></tbody>
@@ -4353,6 +4353,48 @@ function abrirFormEditarTarea(id) {
 }
 
 /* ---------------- DOCUMENTOS ---------------- */
+// Librerías cargadas solo cuando se usan (versiones fijas, desde cdnjs).
+function cargarScriptUnaVez(url) {
+  return new Promise((ok, fallo) => {
+    if (document.querySelector('script[src="' + url + '"]')) return ok();
+    const sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = () => fallo(new Error('No se pudo cargar ' + url));
+    document.head.appendChild(sc);
+  });
+}
+async function exportarDocumentosExcel() {
+  try {
+    await cargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const filas = cacheDocumentos.map(d => ({ 'Código': d.codigo, 'Nombre': d.nombre, 'Versión': d.version, 'Estado': (d.estado || '').replace('_', ' '), 'Responsable': d.responsable || '', 'Aprobador': d.aprobador || '', 'Vence': d.fecha_vencimiento || '' }));
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filas), 'Documentos');
+    XLSX.writeFile(libro, 'documentos-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  } catch (e) { alert('No se pudo exportar: ' + e.message); }
+}
+// PDF oficial con QR. El QR lleva código, versión y huella (hash) de la última versión registrada.
+// Solo aprobado/vigente salen como controlados; el resto sale marcado «COPIA NO CONTROLADA».
+async function generarPdfDocumento(id) {
+  const d = cacheDocumentos.find(x => x.id === id);
+  if (!d) return;
+  try {
+    await cargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await cargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
+    const { data: vers } = await supabase.from('historial_versiones_documento').select('version, hash_sha256, fecha').eq('documento_id', id).order('creado_en', { ascending: false }).limit(1);
+    const v = vers && vers[0];
+    const huella = v && v.hash_sha256 ? v.hash_sha256 : null;
+    const controlado = ['aprobado', 'vigente'].includes(d.estado) && !!huella;
+    const texto = 'LAROVA-SO|' + d.codigo + '|v' + d.version + '|' + (huella ? huella.slice(0, 16) : 'sin-huella');
+    const qr = qrcode(0, 'M'); qr.addData(texto); qr.make();
+    const { jsPDF } = window.jspdf; const pdf = new jsPDF();
+    pdf.setFontSize(16); pdf.text('Lana Rosa — Sistema Operativo', 15, 20);
+    pdf.setFontSize(12); pdf.text(controlado ? 'Documento controlado' : 'Ficha del documento', 15, 28);
+    const lineas = [['Código', d.codigo], ['Nombre', d.nombre], ['Versión', String(d.version)], ['Estado', (d.estado || '').replace('_', ' ')], ['Responsable', d.responsable || '—'], ['Aprobador', d.aprobador || '—'], ['Vigencia hasta', d.fecha_vencimiento || '—'], ['Huella (SHA-256)', huella ? huella.slice(0, 32) + '…' : 'sin versión registrada']];
+    lineas.forEach(([k, val], i) => { pdf.setFont(undefined, 'bold'); pdf.text(k + ':', 15, 45 + i * 9); pdf.setFont(undefined, 'normal'); pdf.text(String(val).slice(0, 80), 55, 45 + i * 9); });
+    pdf.addImage(qr.createDataURL(6, 0), 'GIF', 140, 20, 50, 50);
+    if (!controlado) { pdf.setTextColor(178, 58, 72); pdf.setFontSize(20); pdf.text('COPIA NO CONTROLADA', 15, 140); pdf.setTextColor(0); pdf.setFontSize(10); pdf.text('Solo los documentos aprobados o vigentes con versión registrada son copia controlada.', 15, 148); }
+    pdf.setFontSize(9); pdf.text('Generado el ' + new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' }), 15, 285);
+    pdf.save(d.codigo + '-v' + d.version + '.pdf');
+  } catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
+}
 // Flujo de control documental (igual que el trigger de la base: la base es la que manda).
 const TRANSICIONES_DOCUMENTO = {
   borrador: ['en_revision', 'anulado'],
@@ -4390,8 +4432,9 @@ async function cargarDocumentos() {
         </select>
       </td>
       <td>${d.fecha_vencimiento || '—'}</td>
-      <td><button type="button" class="btn-editar-fila" data-id="${d.id}" title="Editar">✎</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${d.id}" title="Editar">✎</button> <button type="button" class="btn-pdf-doc" data-id="${d.id}" title="PDF oficial con QR" style="border:0;background:none;cursor:pointer;font-size:12px;color:var(--rosa,#d8017c);">PDF</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin documentos todavía.</td></tr>';
+  cont.querySelectorAll('.btn-pdf-doc').forEach(btn => btn.addEventListener('click', () => generarPdfDocumento(btn.dataset.id)));
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
     sel.addEventListener('change', () => cambiarEstadoDocumento(sel.dataset.id, sel.value));
@@ -4646,6 +4689,7 @@ document.getElementById('btn-nuevo-riesgo').addEventListener('click', () => abri
 document.getElementById('btn-nueva-tarea').addEventListener('click', () => abrirForm('tarea'));
 document.getElementById('btn-nuevo-indicador').addEventListener('click', () => abrirForm('indicador'));
 document.getElementById('btn-nuevo-documento').addEventListener('click', () => abrirForm('documento'));
+document.getElementById('btn-exportar-documentos').addEventListener('click', () => exportarDocumentosExcel());
 
 verificarSesionExistente();
 </script>
