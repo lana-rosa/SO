@@ -1,4 +1,4 @@
--- Fase 1 — Resumen diario del Dashboard SIN el Worker. PROPUESTA, NO APLICADA.
+-- Fase 1 — Resumen diario del Dashboard SIN el Worker. APLICADA el 30-nov-2026 (migración so_resumen_dashboard_diario + cron so-resumen-dashboard 15 11 * * *) con el sí de Jennifer.
 -- Requiere: revisión de Sara (dueña del ERP/Worker), prueba con rollback y el «¿Lo aplico?» de Jennifer.
 -- Solo LEE tablas del ERP y escribe la fila 'principal' de sistema_operativo.cache_resumen_negocio.
 -- Conserva resumen_crm y alertas_activas actuales (su fuente no está en esta función).
@@ -72,3 +72,4 @@ commit;
 -- Trabajo diario (se propone aparte, tras aprobar): 6:15 a. m. Bogotá = 11:15 UTC (cae fuera de sábados 9-7)
 -- select cron.schedule('so-resumen-dashboard', '15 11 * * *', $$select sistema_operativo.fn_refrescar_resumen_negocio()$$);
 -- REVERSA: select cron.unschedule('so-resumen-dashboard'); drop function sistema_operativo.fn_refrescar_resumen_negocio();
+-- Estado: la función corrió una vez el 30-nov (caché actualizada). REVERSA: select cron.unschedule('so-resumen-dashboard'); drop function sistema_operativo.fn_refrescar_resumen_negocio();
