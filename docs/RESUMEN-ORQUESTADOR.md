@@ -34,3 +34,6 @@
 - Publicado: arreglo del Dashboard (conserva caché y avisa), inventario crítico solo mención + enlace al ERP, estados de documentos, acceso solo administradoras / por permiso.
 - Preparado sin publicar: PDF con QR y Excel de documentos (rama fase1-pdf-excel); resumen diario sin Worker (espera revisión de Sara y el flujo de caja).
 - Pendiente: revisión del asesor de seguridad de las migraciones; QR público de verificación (decisión de Jennifer/Sara); MFA (plan de Supabase).
+
+## Revisión de seguridad con IA (30-nov-2026) — NO es una revisión humana
+Revisor: agente de IA independiente, solo lectura. Hallazgos principales: (1) falta escapar textos en index.html (XSS) y política CSP; (2) el service worker guarda en caché datos autenticados; (3) lectura por proceso demasiado amplia (incluye tablas con datos de personas); (4) inmutabilidad: se puede crear un documento directo en «vigente», y cambios de vigencia/aprobador no quedan en bitácora; (5) QR: la huella no incluye el contenido del PDF; (6) funciones y grants anchos (ERP); (7) protección de contraseñas filtradas desactivada. Sin comprobar: consolas (sesión, MFA, respaldos), Worker. Correcciones: pendientes del sí de Jennifer. Se repite si la Dirección contrata un asesor humano.
