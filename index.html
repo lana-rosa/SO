@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' https://ngjoognzvehwjtpqwrqe.supabase.co https://lana-rosa-os-pos.saralmunoz1301.workers.dev https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Sistema Operativo · Lana Rosa</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#d8017c">
@@ -530,6 +532,10 @@ const SUPABASE_URL = 'https://ngjoognzvehwjtpqwrqe.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_2TQ_piaHlSMHa79zjmOOXg_6bEwgkKD';
 const ERP_API_URL = 'https://lana-rosa-os-pos.saralmunoz1301.workers.dev';
 
+
+// Escapa texto antes de ponerlo en HTML (evita que datos con <script> o <img onerror> se ejecuten).
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   db: { schema: 'sistema_operativo' }
 });
@@ -586,6 +592,7 @@ formLogin.addEventListener('submit', async (e) => {
 
 document.getElementById('btn-salir').addEventListener('click', async () => {
   await supabase.auth.signOut();
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
   location.reload();
 });
 
@@ -722,7 +729,7 @@ function pintarAlertas(alertas) {
   const cont = document.getElementById('erp-alertas');
   if (!alertas || !alertas.length) { cont.innerHTML = '<div class="vacio-mini">Sin alertas por ahora.</div>'; return; }
   cont.innerHTML = '<ul class="lista-alerta">' + alertas.map(a =>
-    `<li class="${a.severidad || 'info'}">${a.mensaje}</li>`
+    `<li class="${a.severidad || 'info'}">${esc(a.mensaje)}</li>`
   ).join('') + '</ul>';
 }
 
@@ -738,7 +745,7 @@ function pintarFondo(saldo, proximos_hitos) {
   }
   if (proximos_hitos && proximos_hitos.length) {
     html += '<ul class="lista-alerta" style="margin-top:8px;">' + proximos_hitos.slice(0, 4).map(h =>
-      `<li class="${h.dias_restantes <= 7 ? 'urgente' : h.dias_restantes <= 20 ? 'atencion' : 'info'}">${h.nombre || h.descripcion || 'Hito'} — ${h.dias_restantes} día(s)</li>`
+      `<li class="${h.dias_restantes <= 7 ? 'urgente' : h.dias_restantes <= 20 ? 'atencion' : 'info'}">${h.nombre || h.descripcion || 'Hito'} — ${esc(h.dias_restantes)} día(s)</li>`
     ).join('') + '</ul>';
   }
   cont.innerHTML = html || '<div class="vacio-mini">Sin datos de Fondo Emprender todavía.</div>';
@@ -761,7 +768,7 @@ function pintarCrm(datosCrm) {
   const cont = document.getElementById('erp-crm');
   if (!datosCrm || !datosCrm.pedidos_por_estado) { cont.innerHTML = '<div class="vacio-mini">Sin datos del CRM todavía.</div>'; return; }
   const filas = Object.entries(datosCrm.pedidos_por_estado)
-    .map(([estado, info]) => `<div class="fila-metrica"><span class="etq">${ETIQUETAS_ESTADO_PEDIDO_CRM[estado] || estado}</span><span class="val">${info.cantidad} · ${formatoCOP(info.valor)}</span></div>`)
+    .map(([estado, info]) => `<div class="fila-metrica"><span class="etq">${ETIQUETAS_ESTADO_PEDIDO_CRM[estado] || estado}</span><span class="val">${esc(info.cantidad)} · ${formatoCOP(info.valor)}</span></div>`)
     .join('');
   cont.innerHTML = filas +
     `<div class="fila-metrica" style="border-top:1px solid var(--borde);margin-top:6px;padding-top:8px;"><span class="etq">Total clientes</span><span class="val">${datosCrm.total_clientes ?? '—'}</span></div>`;
@@ -857,9 +864,9 @@ function pintarMapaProcesos(procesos) {
     col.dataset.cat = cat;
     const items = procesos.filter(p => p.categoria === cat);
     col.innerHTML = `<h3>${NOMBRES_CATEGORIA[cat]}</h3>` + items.map(p => `
-      <button class="tarjeta-proceso ${p.estado === 'reservado' ? 'reservado' : ''}" data-id="${p.id}">
-        <div class="cod">${p.codigo}</div>
-        <div class="nom">${p.nombre}</div>
+      <button class="tarjeta-proceso ${p.estado === 'reservado' ? 'reservado' : ''}" data-id="${esc(p.id)}">
+        <div class="cod">${esc(p.codigo)}</div>
+        <div class="nom">${esc(p.nombre)}</div>
         ${p.estado === 'reservado' ? '<span class="badge-reservado">Reservado</span>' : ''}
       </button>`).join('');
     cont.appendChild(col);
@@ -872,11 +879,11 @@ function pintarMapaProcesos(procesos) {
 function pintarTablaProcesos(procesos) {
   const tbody = document.getElementById('tabla-procesos');
   tbody.innerHTML = procesos.map(p => `
-    <tr data-id="${p.id}" style="cursor:pointer;">
-      <td class="mono">${p.codigo}</td>
-      <td>${p.nombre}</td>
+    <tr data-id="${esc(p.id)}" style="cursor:pointer;">
+      <td class="mono">${esc(p.codigo)}</td>
+      <td>${esc(p.nombre)}</td>
       <td>${p.responsable || '—'}</td>
-      <td><span class="pill ${p.estado === 'activo' ? 'cumplida' : 'pendiente'}">${p.estado}</span></td>
+      <td><span class="pill ${p.estado === 'activo' ? 'cumplida' : 'pendiente'}">${esc(p.estado)}</span></td>
     </tr>`).join('');
   tbody.querySelectorAll('tr').forEach(fila => {
     fila.addEventListener('click', () => abrirDetalleProceso(fila.dataset.id));
@@ -897,8 +904,8 @@ function pintarGridLineas() {
   grid.innerHTML = cacheLineas.map(l => {
     const numProcesos = cacheProcesos.filter(p => p.linea_estrategica_id === l.id).length;
     return `
-    <div class="panel-erp" data-id="${l.id}" style="cursor:pointer;${l.estado === 'futura' ? 'border-style:dashed;' : ''}">
-      <h3>${l.nombre} ${l.estado === 'futura' ? '<span class="badge-reservado">Futura</span>' : ''}</h3>
+    <div class="panel-erp" data-id="${esc(l.id)}" style="cursor:pointer;${l.estado === 'futura' ? 'border-style:dashed;' : ''}">
+      <h3>${esc(l.nombre)} ${l.estado === 'futura' ? '<span class="badge-reservado">Futura</span>' : ''}</h3>
       <p style="font-size:12.5px;color:var(--tinta-suave);margin:0 0 8px;">${l.descripcion || ''}</p>
       <div class="fila-metrica"><span class="etq">Procesos</span><span class="val">${numProcesos}</span></div>
     </div>`;
@@ -931,8 +938,8 @@ async function abrirDetalleLinea(id) {
 
   cont.innerHTML = `
     <div class="cabecera-proceso">
-      <div class="cod">${linea.codigo}</div>
-      <h2>${linea.nombre}</h2>
+      <div class="cod">${esc(linea.codigo)}</div>
+      <h2>${esc(linea.nombre)}</h2>
       <div class="fila-meta">
         <div><div class="etq">Descripción</div><div class="val">${linea.descripcion || '—'}</div></div>
         <div><div class="etq">Estado</div><div class="val">${linea.estado === 'futura' ? 'Futura — sin procesos todavía' : 'Activa'}</div></div>
@@ -959,14 +966,14 @@ async function abrirDetalleLinea(id) {
     <div class="panel-erp">
       <div class="grid-foda">
         ${tiposFoda.map(t => `
-          <div class="cuadrante-foda ${t.clave}">
-            <h4>${t.etiqueta}</h4>
-            <div class="lista-foda" data-tipo="${t.clave}">
-              ${(foda || []).filter(f => f.tipo === t.clave).map(f => `<div class="item-foda" data-id="${f.id}"><span>${f.descripcion}</span><button type="button" class="quitar-foda-linea" data-id="${f.id}">×</button></div>`).join('') || `<div class="sin-relacionados">Sin ${t.etiqueta.toLowerCase()} todavía.</div>`}
+          <div class="cuadrante-foda ${esc(t.clave)}">
+            <h4>${esc(t.etiqueta)}</h4>
+            <div class="lista-foda" data-tipo="${esc(t.clave)}">
+              ${(foda || []).filter(f => f.tipo === t.clave).map(f => `<div class="item-foda" data-id="${esc(f.id)}"><span>${esc(f.descripcion)}</span><button type="button" class="quitar-foda-linea" data-id="${esc(f.id)}">×</button></div>`).join('') || `<div class="sin-relacionados">Sin ${t.etiqueta.toLowerCase()} todavía.</div>`}
             </div>
             <div class="form-mini-inline">
-              <input type="text" placeholder="Agregar..." data-tipo-input-linea="${t.clave}" />
-              <button type="button" class="btn-agregar-foda-linea" data-tipo="${t.clave}">+</button>
+              <input type="text" placeholder="Agregar..." data-tipo-input-linea="${esc(t.clave)}" />
+              <button type="button" class="btn-agregar-foda-linea" data-tipo="${esc(t.clave)}">+</button>
             </div>
           </div>`).join('')}
       </div>
@@ -976,7 +983,7 @@ async function abrirDetalleLinea(id) {
     <div class="panel-erp">
       ${procesosLinea.length ? `
         <div class="lista-relacionada">
-          ${procesosLinea.map(p => `<div class="item-relacionado" data-id="${p.id}"><span class="txt"><span class="mono">${p.codigo}</span>${p.nombre}</span></div>`).join('')}
+          ${procesosLinea.map(p => `<div class="item-relacionado" data-id="${esc(p.id)}"><span class="txt"><span class="mono">${esc(p.codigo)}</span>${esc(p.nombre)}</span></div>`).join('')}
         </div>` : '<div class="sin-relacionados">Esta línea todavía no tiene procesos propios.</div>'}
     </div>`;
 
@@ -1036,14 +1043,14 @@ function renderDiagramaFlujo(procesoId, pasos) {
         ${pasos.map((paso, i) => `
           <div class="paso-flujo-envoltura">
             ${i > 0 ? '<div class="flecha-flujo"></div>' : ''}
-            <div class="paso-flujo ${paso.tipo}">
-              ${paso.tipo === 'decision' ? `<span class="texto-decision">${paso.texto}</span>` : paso.texto}
+            <div class="paso-flujo ${esc(paso.tipo)}">
+              ${paso.tipo === 'decision' ? `<span class="texto-decision">${esc(paso.texto)}</span>` : paso.texto}
             </div>
             <div class="controles-paso">
-              ${i > 0 ? `<button type="button" class="btn-subir-paso" data-id="${paso.id}">↑</button>` : ''}
-              ${i < pasos.length - 1 ? `<button type="button" class="btn-bajar-paso" data-id="${paso.id}">↓</button>` : ''}
-              <button type="button" class="btn-editar-paso" data-id="${paso.id}">✎</button>
-              <button type="button" class="btn-quitar-paso" data-id="${paso.id}">×</button>
+              ${i > 0 ? `<button type="button" class="btn-subir-paso" data-id="${esc(paso.id)}">↑</button>` : ''}
+              ${i < pasos.length - 1 ? `<button type="button" class="btn-bajar-paso" data-id="${esc(paso.id)}">↓</button>` : ''}
+              <button type="button" class="btn-editar-paso" data-id="${esc(paso.id)}">✎</button>
+              <button type="button" class="btn-quitar-paso" data-id="${esc(paso.id)}">×</button>
             </div>
           </div>`).join('')}
       </div>` : '<div class="sin-relacionados" style="text-align:center;padding:14px;">Este proceso todavía no tiene diagrama de flujo.</div>'}
@@ -1119,8 +1126,8 @@ function abrirDetalleProceso(id) {
   const cont = document.getElementById('contenido-detalle-proceso');
   cont.innerHTML = `
     <div class="cabecera-proceso">
-      <div class="cod">${p.codigo}</div>
-      <h2>${p.nombre}</h2>
+      <div class="cod">${esc(p.codigo)}</div>
+      <h2>${esc(p.nombre)}</h2>
       <div class="fila-meta">
         <div><div class="etq">Objetivo</div><div class="val">${p.objetivo || '—'}</div></div>
         <div><div class="etq">Responsable</div><div class="val">${p.responsable || '—'}</div></div>
@@ -1173,7 +1180,7 @@ function construirBarraHerramientasProceso() {
 
   const barra = document.createElement('div');
   barra.className = 'barra-herramientas-proceso';
-  barra.innerHTML = secciones.map(s => `<button type="button" class="btn-tab-proceso ${s.idx === 0 ? 'activo' : ''}" data-idx="${s.idx}">${s.titulo.textContent}</button>`).join('');
+  barra.innerHTML = secciones.map(s => `<button type="button" class="btn-tab-proceso ${s.idx === 0 ? 'activo' : ''}" data-idx="${esc(s.idx)}">${esc(s.titulo.textContent)}</button>`).join('');
 
   const cabecera = cont.querySelector('.cabecera-proceso');
   cabecera.after(barra);
@@ -1195,18 +1202,18 @@ function construirBarraHerramientasProceso() {
 function renderSeccionesRelacionadas(p) {
   const esReservado = p.estado === 'reservado';
   const secciones = [
-    { titulo: 'Proyectos', tipo: 'proyecto', items: cacheProyectos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${x.codigo}</span>${x.nombre}`, pill: x => x.estado, editar: x => abrirFormEditarProyecto(x.id) },
-    { titulo: 'Riesgos', tipo: 'riesgo', items: cacheRiesgos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${x.codigo}</span>${x.descripcion}`, pill: x => x.estado, editar: x => abrirFormEditarRiesgo(x.id) },
-    { titulo: 'Tareas', tipo: 'tarea', items: cacheTareas.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${x.codigo}</span>${x.titulo}`, pill: x => x.estado, editar: x => abrirFormEditarTarea(x.id) },
-    { titulo: 'Indicadores', tipo: 'indicador', items: cacheIndicadores.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${x.codigo}</span>${x.nombre}`, pill: x => x.semaforo, editar: x => abrirFormEditarIndicador(x.id) },
-    { titulo: 'Documentos', tipo: 'documento', items: cacheDocumentos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${x.codigo}</span>${x.nombre}`, pill: x => x.estado, editar: x => irADocumentoEnModulo(x.id) },
+    { titulo: 'Proyectos', tipo: 'proyecto', items: cacheProyectos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${esc(x.codigo)}</span>${esc(x.nombre)}`, pill: x => x.estado, editar: x => abrirFormEditarProyecto(x.id) },
+    { titulo: 'Riesgos', tipo: 'riesgo', items: cacheRiesgos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${esc(x.codigo)}</span>${esc(x.descripcion)}`, pill: x => x.estado, editar: x => abrirFormEditarRiesgo(x.id) },
+    { titulo: 'Tareas', tipo: 'tarea', items: cacheTareas.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${esc(x.codigo)}</span>${esc(x.titulo)}`, pill: x => x.estado, editar: x => abrirFormEditarTarea(x.id) },
+    { titulo: 'Indicadores', tipo: 'indicador', items: cacheIndicadores.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${esc(x.codigo)}</span>${esc(x.nombre)}`, pill: x => x.semaforo, editar: x => abrirFormEditarIndicador(x.id) },
+    { titulo: 'Documentos', tipo: 'documento', items: cacheDocumentos.filter(x => x.proceso_id === p.id), texto: x => `<span class="mono">${esc(x.codigo)}</span>${esc(x.nombre)}`, pill: x => x.estado, editar: x => irADocumentoEnModulo(x.id) },
   ];
 
   const grid = document.getElementById('grid-relacionados');
   grid.innerHTML = secciones.map((s, i) => `
     <div class="panel-erp">
       <div class="cab-seccion">
-        <h4>${s.titulo} (${s.items.length})</h4>
+        <h4>${esc(s.titulo)} (${esc(s.items.length)})</h4>
         ${esReservado ? '' : `<button type="button" class="btn-agregar-rel" data-idx="${i}">+ Agregar</button>`}
       </div>
       <div class="lista-relacionada">
@@ -1287,14 +1294,14 @@ async function cargarModulosEstrategicos(procesoId) {
     <div class="panel-erp">
       <div class="grid-foda">
         ${tiposFoda.map(t => `
-          <div class="cuadrante-foda ${t.clave}">
-            <h4>${t.etiqueta}</h4>
-            <div class="lista-foda" data-tipo="${t.clave}">
-              ${(foda || []).filter(f => f.tipo === t.clave).map(f => `<div class="item-foda" data-id="${f.id}"><span>${f.descripcion}</span><button type="button" class="quitar" data-id="${f.id}">×</button></div>`).join('') || `<div class="sin-relacionados">Sin ${t.etiqueta.toLowerCase()} todavía.</div>`}
+          <div class="cuadrante-foda ${esc(t.clave)}">
+            <h4>${esc(t.etiqueta)}</h4>
+            <div class="lista-foda" data-tipo="${esc(t.clave)}">
+              ${(foda || []).filter(f => f.tipo === t.clave).map(f => `<div class="item-foda" data-id="${esc(f.id)}"><span>${esc(f.descripcion)}</span><button type="button" class="quitar" data-id="${esc(f.id)}">×</button></div>`).join('') || `<div class="sin-relacionados">Sin ${t.etiqueta.toLowerCase()} todavía.</div>`}
             </div>
             <div class="form-mini-inline">
-              <input type="text" placeholder="Agregar..." data-tipo-input="${t.clave}" />
-              <button type="button" class="btn-agregar-foda" data-tipo="${t.clave}">+</button>
+              <input type="text" placeholder="Agregar..." data-tipo-input="${esc(t.clave)}" />
+              <button type="button" class="btn-agregar-foda" data-tipo="${esc(t.clave)}">+</button>
             </div>
           </div>`).join('')}
       </div>
@@ -1305,9 +1312,9 @@ async function cargarModulosEstrategicos(procesoId) {
       <div class="lista-relacionada" id="lista-partes">
         ${(partes || []).map(pi => `
           <div class="item-relacionado" style="cursor:default;">
-            <span class="txt"><b>${pi.nombre}</b> — ${pi.expectativa || 'sin expectativa registrada'}</span>
+            <span class="txt"><b>${esc(pi.nombre)}</b> — ${pi.expectativa || 'sin expectativa registrada'}</span>
             <span class="pill pendiente">${catsParte[pi.categoria] || pi.categoria}</span>
-            <button type="button" class="quitar" data-id="${pi.id}" style="border:none;background:none;color:var(--tinta-suave);cursor:pointer;font-size:14px;margin-left:6px;">×</button>
+            <button type="button" class="quitar" data-id="${esc(pi.id)}" style="border:none;background:none;color:var(--tinta-suave);cursor:pointer;font-size:14px;margin-left:6px;">×</button>
           </div>`).join('') || '<div class="sin-relacionados">Sin partes interesadas todavía.</div>'}
       </div>
       <div class="campo" style="margin-top:10px;"><label>Nombre</label><input type="text" id="pi-nombre" placeholder="Ej: Universidad de Caldas" /></div>
@@ -1323,10 +1330,10 @@ async function cargarModulosEstrategicos(procesoId) {
       <div id="lista-revisiones">
         ${(revisiones || []).map(r => `
           <div class="fila-revision">
-            <div class="fecha-rev">${r.fecha}${r.proxima_revision ? ' · próxima: ' + r.proxima_revision : ''}</div>
-            ${r.participantes ? `<div class="campo-rev"><b>Participantes</b>${r.participantes}</div>` : ''}
-            ${r.temas ? `<div class="campo-rev"><b>Temas</b>${r.temas}</div>` : ''}
-            ${r.decisiones ? `<div class="campo-rev"><b>Decisiones</b>${r.decisiones}</div>` : ''}
+            <div class="fecha-rev">${esc(r.fecha)}${r.proxima_revision ? ' · próxima: ' + r.proxima_revision : ''}</div>
+            ${r.participantes ? `<div class="campo-rev"><b>Participantes</b>${esc(r.participantes)}</div>` : ''}
+            ${r.temas ? `<div class="campo-rev"><b>Temas</b>${esc(r.temas)}</div>` : ''}
+            ${r.decisiones ? `<div class="campo-rev"><b>Decisiones</b>${esc(r.decisiones)}</div>` : ''}
           </div>`).join('') || '<div class="sin-relacionados">Sin revisiones registradas todavía.</div>'}
       </div>
       <button type="button" class="btn-secundario" id="btn-nueva-revision" style="margin-top:10px;">+ Registrar revisión</button>
@@ -1449,16 +1456,16 @@ async function cargarModulosFinanciacion(procesoId) {
         <tbody>
           ${(fuentes || []).map(f => `
             <tr>
-              <td>${f.nombre}</td>
+              <td>${esc(f.nombre)}</td>
               <td>${ETIQUETAS_TIPO_FUENTE[f.tipo] || f.tipo}</td>
               <td>${f.entidad || '—'}</td>
               <td>${f.monto ? formatoCOP(f.monto) : '—'}</td>
               <td>
-                <select class="select-estado pill ${f.estado}" data-id="${f.id}">
+                <select class="select-estado pill ${esc(f.estado)}" data-id="${esc(f.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_FUENTE).map(([v,l]) => `<option value="${v}" ${f.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-fuente" data-id="${f.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-fuente" data-id="${esc(f.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin fuentes de financiación todavía.</td></tr>'}
         </tbody>
       </table>
@@ -1476,7 +1483,7 @@ async function cargarModulosFinanciacion(procesoId) {
     if (proximos_hitos && proximos_hitos.length) {
       html += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--tinta-suave);text-transform:uppercase;">Próximos vencimientos</div>' +
         '<ul class="lista-alerta" style="margin-top:6px;">' + proximos_hitos.slice(0, 4).map(h =>
-          `<li class="${h.dias_restantes <= 7 ? 'urgente' : h.dias_restantes <= 20 ? 'atencion' : 'info'}">${h.nombre || h.descripcion || 'Hito'} — ${h.dias_restantes} día(s)</li>`
+          `<li class="${h.dias_restantes <= 7 ? 'urgente' : h.dias_restantes <= 20 ? 'atencion' : 'info'}">${h.nombre || h.descripcion || 'Hito'} — ${esc(h.dias_restantes)} día(s)</li>`
         ).join('') + '</ul>';
     }
     html += '<div style="margin-top:12px;"><a href="https://lana-rosa.github.io/ERP/" target="_blank" rel="noopener" class="enlace-evidencia">Ver detalle completo en el ERP ↗</a></div>';
@@ -1555,16 +1562,16 @@ async function cargarModulosAlianzas(procesoId) {
         <tbody>
           ${(alianzas || []).map(a => `
             <tr>
-              <td>${a.nombre}</td>
+              <td>${esc(a.nombre)}</td>
               <td>${ETIQUETAS_TIPO_ALIANZA[a.tipo] || a.tipo}</td>
               <td>${a.responsable_interno || '—'}</td>
               <td>
-                <select class="select-estado pill ${a.estado}" data-id="${a.id}">
+                <select class="select-estado pill ${esc(a.estado)}" data-id="${esc(a.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_ALIANZA).map(([v,l]) => `<option value="${v}" ${a.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-ver-bitacora" data-id="${a.id}" data-nombre="${a.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarSeguimientos(a.id)} registro(s) ›</button></td>
-              <td><button type="button" class="btn-editar-fila btn-editar-alianza" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-ver-bitacora" data-id="${esc(a.id)}" data-nombre="${a.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarSeguimientos(a.id)} registro(s) ›</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-alianza" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin alianzas todavía.</td></tr>'}
         </tbody>
       </table>
@@ -1602,9 +1609,9 @@ async function cargarBitacoraAlianza(procesoId, alianzaId, nombre) {
     <div id="lista-seguimientos-alianza">
       ${(seguimientos || []).map(s => `
         <div class="fila-revision">
-          <div class="fecha-rev">${s.fecha}${s.proximo_seguimiento ? ' · próximo: ' + s.proximo_seguimiento : ''}</div>
-          ${s.temas ? `<div class="campo-rev"><b>Temas</b>${s.temas}</div>` : ''}
-          ${s.decisiones ? `<div class="campo-rev"><b>Decisiones</b>${s.decisiones}</div>` : ''}
+          <div class="fecha-rev">${esc(s.fecha)}${s.proximo_seguimiento ? ' · próximo: ' + s.proximo_seguimiento : ''}</div>
+          ${s.temas ? `<div class="campo-rev"><b>Temas</b>${esc(s.temas)}</div>` : ''}
+          ${s.decisiones ? `<div class="campo-rev"><b>Decisiones</b>${esc(s.decisiones)}</div>` : ''}
         </div>`).join('') || '<div class="sin-relacionados">Sin registros todavía.</div>'}
     </div>
     <button type="button" class="btn-secundario" id="btn-nuevo-seguimiento-alianza" style="margin-top:10px;">+ Registrar seguimiento</button>`;
@@ -1704,10 +1711,10 @@ async function cargarModulosMarca(procesoId) {
         <tbody>
           ${(competidores || []).map(c => `
             <tr>
-              <td>${c.nombre_competidor}</td>
+              <td>${esc(c.nombre_competidor)}</td>
               <td>${c.que_ofrecen || '—'}</td>
               <td>${c.nuestro_diferencial || '—'}</td>
-              <td><button type="button" class="quitar btn-quitar-competidor" data-id="${c.id}" style="border:none;background:none;color:var(--tinta-suave);cursor:pointer;font-size:14px;">×</button></td>
+              <td><button type="button" class="quitar btn-quitar-competidor" data-id="${esc(c.id)}" style="border:none;background:none;color:var(--tinta-suave);cursor:pointer;font-size:14px;">×</button></td>
             </tr>`).join('') || '<tr><td colspan="4" style="color:#6b6270;">Sin competidores registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -1717,9 +1724,9 @@ async function cargarModulosMarca(procesoId) {
     <div class="panel-erp">
       ${(seguimientos || []).map(s => `
         <div class="fila-revision">
-          <div class="fecha-rev">${s.fecha}</div>
-          ${s.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${s.hallazgos}</div>` : ''}
-          ${s.acciones ? `<div class="campo-rev"><b>Acciones</b>${s.acciones}</div>` : ''}
+          <div class="fecha-rev">${esc(s.fecha)}</div>
+          ${s.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${esc(s.hallazgos)}</div>` : ''}
+          ${s.acciones ? `<div class="campo-rev"><b>Acciones</b>${esc(s.acciones)}</div>` : ''}
         </div>`).join('') || '<div class="sin-relacionados">Sin registros todavía.</div>'}
       <button type="button" class="btn-secundario" id="btn-nuevo-seguimiento-marca" style="margin-top:10px;">+ Registrar seguimiento</button>
     </div>`;
@@ -1812,16 +1819,16 @@ async function cargarModulosVentas(procesoId) {
         <tbody>
           ${(quejas || []).map(q => `
             <tr>
-              <td>${q.fecha_recibida}</td>
+              <td>${esc(q.fecha_recibida)}</td>
               <td>${q.cliente || '—'}</td>
               <td>${ETIQUETAS_TIPO_QUEJA[q.tipo] || q.tipo}</td>
-              <td>${q.descripcion}</td>
+              <td>${esc(q.descripcion)}</td>
               <td>
-                <select class="select-estado pill ${q.estado === 'resuelta' || q.estado === 'cerrada' ? 'cumplida' : q.estado === 'en_proceso' ? 'en_curso' : 'pendiente'}" data-id="${q.id}">
+                <select class="select-estado pill ${q.estado === 'resuelta' || q.estado === 'cerrada' ? 'cumplida' : q.estado === 'en_proceso' ? 'en_curso' : 'pendiente'}" data-id="${esc(q.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_QUEJA).map(([v,l]) => `<option value="${v}" ${q.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-queja" data-id="${q.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-queja" data-id="${esc(q.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin quejas ni reclamos registrados. ✓</td></tr>'}
         </tbody>
       </table>
@@ -1835,7 +1842,7 @@ async function cargarModulosVentas(procesoId) {
         <tbody>
           ${(satisfaccion || []).map(s => `
             <tr>
-              <td>${s.fecha}</td>
+              <td>${esc(s.fecha)}</td>
               <td>${s.metrica.toUpperCase()}</td>
               <td class="mono">${s.resultado ?? '—'}</td>
               <td>${s.notas || '—'}</td>
@@ -1944,17 +1951,17 @@ async function cargarModulosProduccion(procesoId) {
         <tbody>
           ${(noConformidades || []).map(n => `
             <tr>
-              <td>${n.fecha}</td>
+              <td>${esc(n.fecha)}</td>
               <td>${n.pieza_pedido || '—'}</td>
-              <td>${n.defecto}</td>
+              <td>${esc(n.defecto)}</td>
               <td>${ETIQUETAS_DECISION_NC[n.decision] || n.decision}</td>
               <td>
-                <select class="select-estado pill ${n.estado === 'cerrada' ? 'cumplida' : 'pendiente'}" data-id="${n.id}">
+                <select class="select-estado pill ${n.estado === 'cerrada' ? 'cumplida' : 'pendiente'}" data-id="${esc(n.id)}">
                   <option value="abierta" ${n.estado==='abierta'?'selected':''}>Abierta</option>
                   <option value="cerrada" ${n.estado==='cerrada'?'selected':''}>Cerrada</option>
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-nc" data-id="${n.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-nc" data-id="${esc(n.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin no conformidades registradas. ✓</td></tr>'}
         </tbody>
       </table>
@@ -1971,15 +1978,15 @@ async function cargarModulosProduccion(procesoId) {
             const total = a.seiri_clasificar + a.seiton_ordenar + a.seiso_limpiar + a.seiketsu_estandarizar + a.shitsuke_disciplina;
             return `
             <tr>
-              <td>${a.fecha}</td>
-              <td>${a.area}</td>
-              <td class="mono">${a.seiri_clasificar}</td>
-              <td class="mono">${a.seiton_ordenar}</td>
-              <td class="mono">${a.seiso_limpiar}</td>
-              <td class="mono">${a.seiketsu_estandarizar}</td>
-              <td class="mono">${a.shitsuke_disciplina}</td>
+              <td>${esc(a.fecha)}</td>
+              <td>${esc(a.area)}</td>
+              <td class="mono">${esc(a.seiri_clasificar)}</td>
+              <td class="mono">${esc(a.seiton_ordenar)}</td>
+              <td class="mono">${esc(a.seiso_limpiar)}</td>
+              <td class="mono">${esc(a.seiketsu_estandarizar)}</td>
+              <td class="mono">${esc(a.shitsuke_disciplina)}</td>
               <td class="mono" style="font-weight:700;${total >= 20 ? 'color:var(--verde);' : total >= 13 ? 'color:var(--ambar);' : 'color:var(--rojo);'}">${total}/25</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-5s" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-5s" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`;
           }).join('') || '<tr><td colspan="9" style="color:#6b6270;">Sin auditorías 5S registradas todavía.</td></tr>'}
         </tbody>
@@ -2108,16 +2115,16 @@ async function cargarModulosAcademy(procesoId) {
         <tbody>
           ${(cursos || []).map(c => `
             <tr>
-              <td>${c.nombre}</td>
+              <td>${esc(c.nombre)}</td>
               <td>${ETIQUETAS_NIVEL_CURSO[c.nivel] || c.nivel}</td>
               <td>${c.duracion_horas ? c.duracion_horas + ' h' : '—'}</td>
               <td>
-                <select class="select-estado pill ${c.estado === 'activo' ? 'cumplida' : c.estado === 'descontinuado' ? 'cancelada' : 'pendiente'}" data-id="${c.id}">
+                <select class="select-estado pill ${c.estado === 'activo' ? 'cumplida' : c.estado === 'descontinuado' ? 'cancelada' : 'pendiente'}" data-id="${esc(c.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_CURSO).map(([v,l]) => `<option value="${v}" ${c.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-ver-evaluaciones" data-id="${c.id}" data-nombre="${c.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarEvaluaciones(c.id)} registro(s) ›</button></td>
-              <td><button type="button" class="btn-editar-fila btn-editar-curso" data-id="${c.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-ver-evaluaciones" data-id="${esc(c.id)}" data-nombre="${c.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarEvaluaciones(c.id)} registro(s) ›</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-curso" data-id="${esc(c.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin cursos todavía.</td></tr>'}
         </tbody>
       </table>
@@ -2154,9 +2161,9 @@ async function cargarEvaluacionesCurso(procesoId, cursoId, nombre) {
     <h3 style="margin-top:0;">${nombre}</h3>
     ${(evaluaciones || []).map(ev => `
       <div class="fila-revision">
-        <div class="fecha-rev">${ev.fecha}${ev.numero_estudiantes ? ' · ' + ev.numero_estudiantes + ' estudiante(s)' : ''}${ev.satisfaccion_promedio != null ? ' · satisfacción: ' + ev.satisfaccion_promedio : ''}</div>
-        ${ev.resultado_aprendizaje ? `<div class="campo-rev"><b>Resultado</b>${ev.resultado_aprendizaje}</div>` : ''}
-        ${ev.comentarios ? `<div class="campo-rev"><b>Comentarios</b>${ev.comentarios}</div>` : ''}
+        <div class="fecha-rev">${esc(ev.fecha)}${ev.numero_estudiantes ? ' · ' + ev.numero_estudiantes + ' estudiante(s)' : ''}${ev.satisfaccion_promedio != null ? ' · satisfacción: ' + ev.satisfaccion_promedio : ''}</div>
+        ${ev.resultado_aprendizaje ? `<div class="campo-rev"><b>Resultado</b>${esc(ev.resultado_aprendizaje)}</div>` : ''}
+        ${ev.comentarios ? `<div class="campo-rev"><b>Comentarios</b>${esc(ev.comentarios)}</div>` : ''}
       </div>`).join('') || '<div class="sin-relacionados">Sin evaluaciones todavía.</div>'}
     <button type="button" class="btn-secundario" id="btn-nueva-evaluacion" style="margin-top:10px;">+ Registrar evaluación</button>`;
 
@@ -2252,16 +2259,16 @@ async function cargarModulosInsumos(procesoId) {
         <tbody>
           ${(proveedores || []).map(p => `
             <tr>
-              <td>${p.nombre}</td>
+              <td>${esc(p.nombre)}</td>
               <td>${p.que_provee || '—'}</td>
               <td>
-                <select class="select-estado pill ${p.estado === 'activo' ? 'cumplida' : p.estado === 'descartado' ? 'cancelada' : 'pendiente'}" data-id="${p.id}">
+                <select class="select-estado pill ${p.estado === 'activo' ? 'cumplida' : p.estado === 'descartado' ? 'cancelada' : 'pendiente'}" data-id="${esc(p.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_PROVEEDOR).map(([v,l]) => `<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
               <td class="mono">${promedioProveedor(p.id) ?? '—'}</td>
-              <td><button type="button" class="btn-ver-evaluaciones-prov" data-id="${p.id}" data-nombre="${p.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarEvaluaciones(p.id)} registro(s) ›</button></td>
-              <td><button type="button" class="btn-editar-fila btn-editar-proveedor" data-id="${p.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-ver-evaluaciones-prov" data-id="${esc(p.id)}" data-nombre="${p.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarEvaluaciones(p.id)} registro(s) ›</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-proveedor" data-id="${esc(p.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin proveedores registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -2298,9 +2305,9 @@ async function cargarEvaluacionesProveedor(procesoId, proveedorId, nombre) {
     <h3 style="margin-top:0;">${nombre}</h3>
     ${(evaluaciones || []).map(ev => `
       <div class="fila-revision">
-        <div class="fecha-rev">${ev.fecha}</div>
+        <div class="fecha-rev">${esc(ev.fecha)}</div>
         <div class="campo-rev"><b>Calidad</b>${ev.calidad ?? '—'}/5 · <b>Precio</b>${ev.precio ?? '—'}/5 · <b>Entrega</b>${ev.tiempo_entrega ?? '—'}/5 · <b>Servicio</b>${ev.servicio ?? '—'}/5</div>
-        ${ev.notas ? `<div class="campo-rev"><b>Notas</b>${ev.notas}</div>` : ''}
+        ${ev.notas ? `<div class="campo-rev"><b>Notas</b>${esc(ev.notas)}</div>` : ''}
       </div>`).join('') || '<div class="sin-relacionados">Sin evaluaciones todavía.</div>'}
     <button type="button" class="btn-secundario" id="btn-nueva-evaluacion-prov" style="margin-top:10px;">+ Registrar evaluación</button>`;
 
@@ -2382,16 +2389,16 @@ async function cargarModulosLogistica(procesoId) {
         <tbody>
           ${(incidencias || []).map(i => `
             <tr>
-              <td>${i.fecha}</td>
+              <td>${esc(i.fecha)}</td>
               <td>${i.pedido || '—'}</td>
               <td>${i.transportadora || '—'}</td>
               <td>${ETIQUETAS_TIPO_INCIDENCIA[i.tipo] || i.tipo}</td>
               <td>
-                <select class="select-estado pill ${i.estado === 'resuelta' || i.estado === 'cerrada' ? 'cumplida' : i.estado === 'en_gestion' ? 'en_curso' : 'pendiente'}" data-id="${i.id}">
+                <select class="select-estado pill ${i.estado === 'resuelta' || i.estado === 'cerrada' ? 'cumplida' : i.estado === 'en_gestion' ? 'en_curso' : 'pendiente'}" data-id="${esc(i.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_INCIDENCIA).map(([v,l]) => `<option value="${v}" ${i.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-incidencia" data-id="${i.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-incidencia" data-id="${esc(i.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin incidencias registradas. ✓</td></tr>'}
         </tbody>
       </table>
@@ -2470,16 +2477,16 @@ async function cargarModulosCompras(procesoId) {
         <tbody>
           ${(solicitudes || []).map(s => `
             <tr>
-              <td>${s.fecha}</td>
-              <td>${s.descripcion}</td>
+              <td>${esc(s.fecha)}</td>
+              <td>${esc(s.descripcion)}</td>
               <td>${s.solicitante || '—'}</td>
               <td>${s.proveedor_elegido || '—'}</td>
               <td>
-                <select class="select-estado pill ${s.estado === 'aprobada' || s.estado === 'convertida_orden' ? 'cumplida' : s.estado === 'rechazada' ? 'cancelada' : 'pendiente'}" data-id="${s.id}">
+                <select class="select-estado pill ${s.estado === 'aprobada' || s.estado === 'convertida_orden' ? 'cumplida' : s.estado === 'rechazada' ? 'cancelada' : 'pendiente'}" data-id="${esc(s.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_SOLICITUD).map(([v,l]) => `<option value="${v}" ${s.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-solicitud-compra" data-id="${s.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-solicitud-compra" data-id="${esc(s.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin solicitudes de compra registradas todavía.</td></tr>'}
         </tbody>
       </table>
@@ -2560,12 +2567,12 @@ async function cargarModulosInventarioGeneral(procesoId) {
         <tbody>
           ${(mermas || []).map(m => `
             <tr>
-              <td>${m.fecha}</td>
-              <td>${m.item}</td>
+              <td>${esc(m.fecha)}</td>
+              <td>${esc(m.item)}</td>
               <td class="mono">${m.cantidad ?? '—'}</td>
               <td>${ETIQUETAS_CAUSA_MERMA[m.causa] || m.causa}</td>
               <td class="mono">${m.valor_estimado ? formatoCOP(m.valor_estimado) : '—'}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-merma" data-id="${m.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-merma" data-id="${esc(m.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin mermas ni pérdidas registradas. ✓</td></tr>'}
         </tbody>
       </table>
@@ -2632,12 +2639,12 @@ async function cargarModulosFinanciero(procesoId) {
             const hechos = [c.conciliacion_bancaria, c.declaraciones_al_dia, c.libros_actualizados].filter(Boolean).length;
             return `
             <tr>
-              <td>${c.periodo}</td>
+              <td>${esc(c.periodo)}</td>
               <td class="mono">${hechos}/3</td>
               <td>${c.responsable || '—'}</td>
               <td><span class="pill ${c.estado === 'completado' ? 'cumplida' : 'pendiente'}">${c.estado === 'completado' ? 'completado' : 'pendiente'}</span></td>
               <td>${c.fecha_cierre || '—'}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-cierre" data-id="${c.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-cierre" data-id="${esc(c.id)}" title="Editar">✎</button></td>
             </tr>`;
           }).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin cierres registrados todavía.</td></tr>'}
         </tbody>
@@ -2709,12 +2716,12 @@ async function cargarModulosTalentoHumano(procesoId) {
         <tbody>
           ${(competencias || []).map(c => `
             <tr>
-              <td>${c.empleado}</td>
+              <td>${esc(c.empleado)}</td>
               <td>${c.rol || '—'}</td>
-              <td>${c.competencia}</td>
+              <td>${esc(c.competencia)}</td>
               <td class="mono">${c.nivel_requerido ?? '—'}/5</td>
               <td class="mono" style="${c.nivel_actual != null && c.nivel_requerido != null && c.nivel_actual < c.nivel_requerido ? 'color:var(--rojo);font-weight:700;' : ''}">${c.nivel_actual ?? '—'}/5</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-competencia" data-id="${c.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-competencia" data-id="${esc(c.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin competencias registradas todavía.</td></tr>'}
         </tbody>
       </table>
@@ -2725,10 +2732,10 @@ async function cargarModulosTalentoHumano(procesoId) {
       <div class="barra-lista" style="margin-bottom:12px;"><span></span><button type="button" class="btn-secundario" id="btn-nueva-evaluacion-desempeno">+ Nueva evaluación</button></div>
       ${(evaluaciones || []).map(e => `
         <div class="fila-revision">
-          <div class="fecha-rev">${e.fecha} · ${e.empleado}${e.evaluador ? ' · evaluó: ' + e.evaluador : ''}</div>
-          ${e.fortalezas ? `<div class="campo-rev"><b>Fortalezas</b>${e.fortalezas}</div>` : ''}
-          ${e.areas_mejora ? `<div class="campo-rev"><b>Áreas de mejora</b>${e.areas_mejora}</div>` : ''}
-          ${e.plan_accion ? `<div class="campo-rev"><b>Plan de acción</b>${e.plan_accion}</div>` : ''}
+          <div class="fecha-rev">${esc(e.fecha)} · ${esc(e.empleado)}${e.evaluador ? ' · evaluó: ' + e.evaluador : ''}</div>
+          ${e.fortalezas ? `<div class="campo-rev"><b>Fortalezas</b>${esc(e.fortalezas)}</div>` : ''}
+          ${e.areas_mejora ? `<div class="campo-rev"><b>Áreas de mejora</b>${esc(e.areas_mejora)}</div>` : ''}
+          ${e.plan_accion ? `<div class="campo-rev"><b>Plan de acción</b>${esc(e.plan_accion)}</div>` : ''}
         </div>`).join('') || '<div class="sin-relacionados">Sin evaluaciones registradas todavía.</div>'}
     </div>`;
 
@@ -2825,11 +2832,11 @@ async function cargarModulosTecnologia(procesoId) {
         <tbody>
           ${(activos || []).map(a => `
             <tr>
-              <td>${a.nombre}</td>
+              <td>${esc(a.nombre)}</td>
               <td>${ETIQUETAS_TIPO_ACTIVO[a.tipo] || a.tipo}</td>
               <td>${a.responsable || '—'}</td>
               <td><span class="pill ${a.criticidad === 'alta' ? 'vencida' : a.criticidad === 'media' ? 'en_curso' : 'pendiente'}">${ETIQUETAS_CRITICIDAD[a.criticidad]}</span></td>
-              <td><button type="button" class="btn-editar-fila btn-editar-activo" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-activo" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin activos registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -2843,16 +2850,16 @@ async function cargarModulosTecnologia(procesoId) {
         <tbody>
           ${(incidentes || []).map(i => `
             <tr>
-              <td>${i.fecha}</td>
+              <td>${esc(i.fecha)}</td>
               <td>${i.sistema_afectado || '—'}</td>
-              <td>${i.descripcion}</td>
+              <td>${esc(i.descripcion)}</td>
               <td>
-                <select class="select-estado pill ${i.estado === 'resuelto' ? 'cumplida' : 'vencida'}" data-id="${i.id}">
+                <select class="select-estado pill ${i.estado === 'resuelto' ? 'cumplida' : 'vencida'}" data-id="${esc(i.id)}">
                   <option value="abierto" ${i.estado==='abierto'?'selected':''}>Abierto</option>
                   <option value="resuelto" ${i.estado==='resuelto'?'selected':''}>Resuelto</option>
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-incidente-tec" data-id="${i.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-incidente-tec" data-id="${esc(i.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin incidentes registrados. ✓</td></tr>'}
         </tbody>
       </table>
@@ -2870,11 +2877,11 @@ async function cargarModulosTecnologia(procesoId) {
             const hechos = items.filter(Boolean).length;
             return `
             <tr>
-              <td>${m.periodo}</td>
+              <td>${esc(m.periodo)}</td>
               <td class="mono" style="${hechos < 4 ? 'color:var(--ambar);font-weight:700;' : 'color:var(--verde);font-weight:700;'}">${hechos}/4</td>
               <td>${m.responsable || '—'}</td>
-              <td>${m.fecha}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-mantenimiento" data-id="${m.id}" title="Editar">✎</button></td>
+              <td>${esc(m.fecha)}</td>
+              <td><button type="button" class="btn-editar-fila btn-editar-mantenimiento" data-id="${esc(m.id)}" title="Editar">✎</button></td>
             </tr>`;
           }).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin revisiones registradas todavía.</td></tr>'}
         </tbody>
@@ -2889,17 +2896,17 @@ async function cargarModulosTecnologia(procesoId) {
         <tbody>
           ${(accesos || []).map(a => `
             <tr>
-              <td>${a.persona}</td>
-              <td>${a.sistema}</td>
+              <td>${esc(a.persona)}</td>
+              <td>${esc(a.sistema)}</td>
               <td>${a.rol_permiso || '—'}</td>
               <td>${a.fecha_ultima_revision || '—'}</td>
               <td>
-                <select class="select-estado-acceso pill ${a.estado === 'activo' ? 'cumplida' : 'cancelada'}" data-id="${a.id}">
+                <select class="select-estado-acceso pill ${a.estado === 'activo' ? 'cumplida' : 'cancelada'}" data-id="${esc(a.id)}">
                   <option value="activo" ${a.estado==='activo'?'selected':''}>Activo</option>
                   <option value="revocado" ${a.estado==='revocado'?'selected':''}>Revocado</option>
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-acceso" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-acceso" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin accesos registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -3103,12 +3110,12 @@ async function cargarModulosDocumental(procesoId) {
         <tbody>
           ${(documentos || []).map(d => `
             <tr>
-              <td class="mono">${d.codigo}</td>
-              <td>${d.nombre}</td>
+              <td class="mono">${esc(d.codigo)}</td>
+              <td>${esc(d.nombre)}</td>
               <td>${d.procesos ? d.procesos.codigo : '—'}</td>
-              <td class="mono">${d.version}</td>
-              <td><span class="pill ${d.estado}">${d.estado}</span></td>
-              <td><button type="button" class="btn-ver-historial-doc" data-id="${d.id}" data-nombre="${d.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarVersiones(d.id)} versión(es) ›</button></td>
+              <td class="mono">${esc(d.version)}</td>
+              <td><span class="pill ${esc(d.estado)}">${esc(d.estado)}</span></td>
+              <td><button type="button" class="btn-ver-historial-doc" data-id="${esc(d.id)}" data-nombre="${d.nombre.replace(/"/g,'&quot;')}" style="border:none;background:none;color:var(--rosa-fuerte);font-weight:600;cursor:pointer;font-size:12.5px;">${contarVersiones(d.id)} versión(es) ›</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin documentos registrados todavía en ningún proceso.</td></tr>'}
         </tbody>
       </table>
@@ -3135,8 +3142,8 @@ async function cargarHistorialDocumento(documentoId, nombre) {
     <h3 style="margin-top:0;">${nombre}</h3>
     ${(historial || []).map(h => `
       <div class="fila-revision">
-        <div class="fecha-rev">Versión ${h.version} · ${h.fecha}${h.aprobado_por ? ' · aprobó: ' + h.aprobado_por : ''}</div>
-        ${h.cambios ? `<div class="campo-rev"><b>Cambios</b>${h.cambios}</div>` : ''}
+        <div class="fecha-rev">Versión ${esc(h.version)} · ${esc(h.fecha)}${h.aprobado_por ? ' · aprobó: ' + h.aprobado_por : ''}</div>
+        ${h.cambios ? `<div class="campo-rev"><b>Cambios</b>${esc(h.cambios)}</div>` : ''}
       </div>`).join('') || '<div class="sin-relacionados">Sin historial registrado todavía.</div>'}
     <button type="button" class="btn-secundario" id="btn-nueva-version-doc" style="margin-top:10px;">+ Registrar nueva versión</button>`;
 
@@ -3245,12 +3252,12 @@ async function cargarModulosSst(procesoId) {
             const cumplidos = ESTANDARES_SST.filter(e => a[e.campo]).length;
             return `
             <tr>
-              <td>${a.periodo}</td>
+              <td>${esc(a.periodo)}</td>
               <td class="mono" style="${cumplidos < 7 ? 'color:var(--ambar);font-weight:700;' : 'color:var(--verde);font-weight:700;'}">${cumplidos}/7</td>
               <td>${a.responsable || '—'}</td>
-              <td>${a.fecha}</td>
+              <td>${esc(a.fecha)}</td>
               <td>${a.enviada_arl ? `<span class="pill cumplida">✓ ${a.fecha_envio_arl || ''}</span>` : '<span class="pill pendiente">Pendiente</span>'}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-autoeval" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-autoeval" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`;
           }).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin autoevaluaciones registradas todavía.</td></tr>'}
         </tbody>
@@ -3265,11 +3272,11 @@ async function cargarModulosSst(procesoId) {
         <tbody>
           ${(peligros || []).map(p => `
             <tr>
-              <td>${p.peligro}</td>
+              <td>${esc(p.peligro)}</td>
               <td>${p.actividad || '—'}</td>
               <td><span class="pill ${p.nivel === 'alto' ? 'vencida' : p.nivel === 'medio' ? 'en_curso' : 'cumplida'}">${ETIQUETAS_NIVEL_PELIGRO[p.nivel]}</span></td>
               <td>${p.medida_control || '—'}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-peligro" data-id="${p.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-peligro" data-id="${esc(p.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin peligros registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -3283,8 +3290,8 @@ async function cargarModulosSst(procesoId) {
         <tbody>
           ${(capacitaciones || []).map(c => `
             <tr>
-              <td>${c.fecha}</td>
-              <td>${c.tema}</td>
+              <td>${esc(c.fecha)}</td>
+              <td>${esc(c.tema)}</td>
               <td>${ETIQUETAS_TIPO_CAPACITACION_SST[c.tipo] || c.tipo}</td>
               <td class="mono">${c.horas ?? '—'}</td>
               <td>${c.participantes || '—'}</td>
@@ -3301,9 +3308,9 @@ async function cargarModulosSst(procesoId) {
         <tbody>
           ${(examenes || []).map(e => `
             <tr>
-              <td>${e.empleado}</td>
+              <td>${esc(e.empleado)}</td>
               <td>${ETIQUETAS_TIPO_EXAMEN[e.tipo_examen] || e.tipo_examen}</td>
-              <td>${e.fecha}</td>
+              <td>${esc(e.fecha)}</td>
               <td>${e.resultado || '—'}</td>
               <td>${e.proxima_evaluacion || '—'}</td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin evaluaciones registradas todavía.</td></tr>'}
@@ -3323,13 +3330,13 @@ async function cargarModulosSst(procesoId) {
             const alertaPlazo = i.tipo === 'accidente' && !i.reportado_arl && diasTranscurridos > 2;
             return `
             <tr>
-              <td>${i.fecha}</td>
+              <td>${esc(i.fecha)}</td>
               <td>${i.empleado || '—'}</td>
               <td>${ETIQUETAS_TIPO_ACCIDENTE[i.tipo] || i.tipo}</td>
-              <td>${i.descripcion}</td>
+              <td>${esc(i.descripcion)}</td>
               <td>${i.reportado_arl ? '✓ Sí' : alertaPlazo ? '<span class="pill vencida">✗ Vencido</span>' : '✗ No'}</td>
-              <td><span class="pill ${i.estado === 'cerrado' ? 'cumplida' : 'pendiente'}">${i.estado}</span></td>
-              <td><button type="button" class="btn-editar-fila btn-editar-accidente" data-id="${i.id}" title="Editar">✎</button></td>
+              <td><span class="pill ${i.estado === 'cerrado' ? 'cumplida' : 'pendiente'}">${esc(i.estado)}</span></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-accidente" data-id="${esc(i.id)}" title="Editar">✎</button></td>
             </tr>`;
           }).join('') || '<tr><td colspan="7" style="color:#6b6270;">Sin accidentes ni incidentes registrados. ✓</td></tr>'}
         </tbody>
@@ -3358,9 +3365,9 @@ async function cargarModulosSst(procesoId) {
         <tbody>
           ${(entregasEpp || []).map(ep => `
             <tr>
-              <td>${ep.fecha}</td>
-              <td>${ep.empleado}</td>
-              <td>${ep.elemento}</td>
+              <td>${esc(ep.fecha)}</td>
+              <td>${esc(ep.empleado)}</td>
+              <td>${esc(ep.elemento)}</td>
               <td class="mono">${ep.cantidad ?? 1}</td>
               <td>${ep.confirmado ? '✓ Sí' : '✗ No'}</td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin entregas registradas todavía.</td></tr>'}
@@ -3542,7 +3549,7 @@ function abrirFormAutoevaluacionSst(procesoId, autoevalExistente) {
   tituloForm.textContent = autoevalExistente ? 'Editar autoevaluación SG-SST' : 'Nueva autoevaluación SG-SST';
   formGenerico.innerHTML = `
     <div class="campo"><label>Período</label><input type="text" id="f-periodo-sst" required value="${autoevalExistente ? (autoevalExistente.periodo||'').replace(/"/g,'&quot;') : ''}" placeholder="Ej: 2026" /></div>
-    ${ESTANDARES_SST.map(e => `<div class="campo"><label><input type="checkbox" id="f-${e.campo}" ${autoevalExistente && autoevalExistente[e.campo] ? 'checked' : ''} style="width:auto;margin-right:8px;" />${e.etiqueta}</label></div>`).join('')}
+    ${ESTANDARES_SST.map(e => `<div class="campo"><label><input type="checkbox" id="f-${esc(e.campo)}" ${autoevalExistente && autoevalExistente[e.campo] ? 'checked' : ''} style="width:auto;margin-right:8px;" />${esc(e.etiqueta)}</label></div>`).join('')}
     <div class="campo"><label>Responsable</label><input type="text" id="f-responsable-sst" value="${autoevalExistente ? (autoevalExistente.responsable||'').replace(/"/g,'&quot;') : ''}" /></div>
     <div class="campo"><label>Observaciones</label><textarea id="f-observaciones-sst">${autoevalExistente ? (autoevalExistente.observaciones || '') : ''}</textarea></div>
     <div class="campo"><label>Fecha</label><input type="date" id="f-fecha-sst" value="${autoevalExistente && autoevalExistente.fecha ? autoevalExistente.fecha : new Date().toISOString().slice(0,10)}" /></div>
@@ -3628,12 +3635,12 @@ async function cargarModulosAmbiental(procesoId) {
         <tbody>
           ${(aspectos || []).map(a => `
             <tr>
-              <td>${a.aspecto}</td>
+              <td>${esc(a.aspecto)}</td>
               <td>${a.actividad_relacionada || '—'}</td>
-              <td><span class="pill ${a.impacto === 'positivo' ? 'cumplida' : 'pendiente'}">${a.impacto}</span></td>
+              <td><span class="pill ${a.impacto === 'positivo' ? 'cumplida' : 'pendiente'}">${esc(a.impacto)}</span></td>
               <td><span class="pill ${a.significancia === 'alta' ? 'vencida' : a.significancia === 'media' ? 'en_curso' : 'cumplida'}">${ETIQUETAS_SIGNIFICANCIA[a.significancia]}</span></td>
               <td>${a.medida_control || '—'}</td>
-              <td><button type="button" class="btn-editar-fila btn-editar-aspecto" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-aspecto" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin aspectos registrados todavía.</td></tr>'}
         </tbody>
       </table>
@@ -3712,9 +3719,9 @@ async function cargarModulosIndicadoresProceso(procesoId) {
       <p style="font-size:12.5px;color:var(--tinta-suave);margin-top:0;">Revisar periódicamente el conjunto de indicadores (no solo mirarlos uno por uno) y decidir qué hacer con los que están en riesgo o fuera de meta.</p>
       ${(revisiones || []).map(r => `
         <div class="fila-revision">
-          <div class="fecha-rev">${r.periodo} · ${r.fecha}${r.responsable ? ' · ' + r.responsable : ''}</div>
-          ${r.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${r.hallazgos}</div>` : ''}
-          ${r.acciones ? `<div class="campo-rev"><b>Acciones</b>${r.acciones}</div>` : ''}
+          <div class="fecha-rev">${esc(r.periodo)} · ${esc(r.fecha)}${r.responsable ? ' · ' + r.responsable : ''}</div>
+          ${r.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${esc(r.hallazgos)}</div>` : ''}
+          ${r.acciones ? `<div class="campo-rev"><b>Acciones</b>${esc(r.acciones)}</div>` : ''}
         </div>`).join('') || '<div class="sin-relacionados">Sin revisiones registradas todavía.</div>'}
       <button type="button" class="btn-secundario" id="btn-nueva-revision-indicadores" style="margin-top:10px;">+ Registrar revisión</button>
     </div>`;
@@ -3769,18 +3776,18 @@ async function cargarModulosCalidad(procesoId) {
         <tbody>
           ${(auditorias || []).map(a => `
             <tr>
-              <td>${a.fecha}</td>
-              <td>${a.proceso_auditado}</td>
+              <td>${esc(a.fecha)}</td>
+              <td>${esc(a.proceso_auditado)}</td>
               <td>${a.auditor || '—'}</td>
               <td class="mono" style="${a.no_conformidades_encontradas > 0 ? 'color:var(--rojo);font-weight:700;' : ''}">${a.no_conformidades_encontradas ?? 0}</td>
               <td>
-                <select class="select-estado pill ${a.estado === 'cerrada' ? 'cumplida' : a.estado === 'en_curso' ? 'en_curso' : 'pendiente'}" data-id="${a.id}">
+                <select class="select-estado pill ${a.estado === 'cerrada' ? 'cumplida' : a.estado === 'en_curso' ? 'en_curso' : 'pendiente'}" data-id="${esc(a.id)}">
                   <option value="planeada" ${a.estado==='planeada'?'selected':''}>Planeada</option>
                   <option value="en_curso" ${a.estado==='en_curso'?'selected':''}>En curso</option>
                   <option value="cerrada" ${a.estado==='cerrada'?'selected':''}>Cerrada</option>
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-auditoria" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-auditoria" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin auditorías registradas todavía.</td></tr>'}
         </tbody>
       </table>
@@ -3794,18 +3801,18 @@ async function cargarModulosCalidad(procesoId) {
         <tbody>
           ${(acciones || []).map(a => `
             <tr>
-              <td>${a.fecha}</td>
+              <td>${esc(a.fecha)}</td>
               <td>${ETIQUETAS_ORIGEN_AC[a.origen] || a.origen}</td>
-              <td>${a.descripcion}</td>
+              <td>${esc(a.descripcion)}</td>
               <td>${a.eficaz === true ? '✓' : a.eficaz === false ? '✗' : '—'}</td>
               <td>
-                <select class="select-estado pill ${a.estado === 'cerrada' ? 'cumplida' : a.estado === 'en_proceso' ? 'en_curso' : 'pendiente'}" data-id="${a.id}">
+                <select class="select-estado pill ${a.estado === 'cerrada' ? 'cumplida' : a.estado === 'en_proceso' ? 'en_curso' : 'pendiente'}" data-id="${esc(a.id)}">
                   <option value="abierta" ${a.estado==='abierta'?'selected':''}>Abierta</option>
                   <option value="en_proceso" ${a.estado==='en_proceso'?'selected':''}>En proceso</option>
                   <option value="cerrada" ${a.estado==='cerrada'?'selected':''}>Cerrada</option>
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-accion-correctiva" data-id="${a.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-accion-correctiva" data-id="${esc(a.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin acciones correctivas registradas. ✓</td></tr>'}
         </tbody>
       </table>
@@ -3928,7 +3935,7 @@ async function cargarModulosRiesgosTransversal(procesoId) {
   bloque.innerHTML = `
     <div class="bloque-titulo">Matriz consolidada de riesgos (probabilidad × impacto)</div>
     <div class="panel-erp">
-      <p style="font-size:12.5px;color:var(--tinta-suave);margin-top:0;">Los ${activos.length} riesgo(s) activo(s) de toda la empresa, ordenados de más a menos prioritario.</p>
+      <p style="font-size:12.5px;color:var(--tinta-suave);margin-top:0;">Los ${esc(activos.length)} riesgo(s) activo(s) de toda la empresa, ordenados de más a menos prioritario.</p>
       <table class="tabla-simple">
         <thead><tr><th>Descripción</th><th>Proceso</th><th>Probabilidad</th><th>Impacto</th><th>Prioridad</th></tr></thead>
         <tbody>
@@ -3938,7 +3945,7 @@ async function cargarModulosRiesgosTransversal(procesoId) {
             const etiquetaNivel = nivel >= 6 ? 'Alta' : nivel >= 3 ? 'Media' : 'Baja';
             return `
             <tr>
-              <td>${r.descripcion}</td>
+              <td>${esc(r.descripcion)}</td>
               <td>${r.procesos ? r.procesos.codigo : '—'}</td>
               <td>${r.probabilidad || '—'}</td>
               <td>${r.impacto || '—'}</td>
@@ -3953,9 +3960,9 @@ async function cargarModulosRiesgosTransversal(procesoId) {
     <div class="panel-erp">
       ${(revisiones || []).map(r => `
         <div class="fila-revision">
-          <div class="fecha-rev">${r.periodo} · ${r.fecha}${r.responsable ? ' · ' + r.responsable : ''}</div>
-          ${r.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${r.hallazgos}</div>` : ''}
-          ${r.acciones ? `<div class="campo-rev"><b>Acciones</b>${r.acciones}</div>` : ''}
+          <div class="fecha-rev">${esc(r.periodo)} · ${esc(r.fecha)}${r.responsable ? ' · ' + r.responsable : ''}</div>
+          ${r.hallazgos ? `<div class="campo-rev"><b>Hallazgos</b>${esc(r.hallazgos)}</div>` : ''}
+          ${r.acciones ? `<div class="campo-rev"><b>Acciones</b>${esc(r.acciones)}</div>` : ''}
         </div>`).join('') || '<div class="sin-relacionados">Sin revisiones registradas todavía.</div>'}
       <button type="button" class="btn-secundario" id="btn-nueva-revision-riesgos" style="margin-top:10px;">+ Registrar revisión</button>
     </div>`;
@@ -4009,15 +4016,15 @@ async function cargarModulosMejoraContinua(procesoId) {
         <tbody>
           ${(oportunidades || []).map(o => `
             <tr>
-              <td>${o.descripcion}</td>
+              <td>${esc(o.descripcion)}</td>
               <td>${ETIQUETAS_ORIGEN_MEJORA[o.origen] || o.origen}</td>
               <td>${o.responsable || '—'}</td>
               <td>
-                <select class="select-estado pill ${o.estado === 'implementada' ? 'cumplida' : o.estado === 'descartada' ? 'cancelada' : o.estado === 'en_implementacion' ? 'en_curso' : 'pendiente'}" data-id="${o.id}">
+                <select class="select-estado pill ${o.estado === 'implementada' ? 'cumplida' : o.estado === 'descartada' ? 'cancelada' : o.estado === 'en_implementacion' ? 'en_curso' : 'pendiente'}" data-id="${esc(o.id)}">
                   ${Object.entries(ETIQUETAS_ESTADO_MEJORA).map(([v,l]) => `<option value="${v}" ${o.estado===v?'selected':''}>${l}</option>`).join('')}
                 </select>
               </td>
-              <td><button type="button" class="btn-editar-fila btn-editar-oportunidad" data-id="${o.id}" title="Editar">✎</button></td>
+              <td><button type="button" class="btn-editar-fila btn-editar-oportunidad" data-id="${esc(o.id)}" title="Editar">✎</button></td>
             </tr>`).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin oportunidades de mejora registradas todavía.</td></tr>'}
         </tbody>
       </table>
@@ -4090,7 +4097,7 @@ function pintarKpis(indicadores) {
   vacio.style.display = 'none';
   grid.innerHTML = indicadores.map(k => `
     <div class="kpi ${k.semaforo || 'gris'}">
-      <div class="nombre">${k.nombre}</div>
+      <div class="nombre">${esc(k.nombre)}</div>
       <div class="valor">${k.resultado_actual ?? '—'} ${k.unidad || ''}</div>
       <div class="meta">Meta: ${k.meta ?? '—'} ${k.unidad || ''}</div>
     </div>`).join('');
@@ -4100,16 +4107,16 @@ function pintarTablaIndicadores(data) {
   const cont = document.getElementById('tabla-indicadores');
   cont.innerHTML = data.map(k => `
     <tr>
-      <td class="mono">${k.codigo}</td>
-      <td>${k.nombre}</td>
+      <td class="mono">${esc(k.codigo)}</td>
+      <td>${esc(k.nombre)}</td>
       <td>${k.meta ?? '—'}</td>
       <td>${k.resultado_actual ?? '—'}</td>
       <td>
-        <select class="select-estado pill ${k.semaforo}" data-id="${k.id}">
+        <select class="select-estado pill ${esc(k.semaforo)}" data-id="${esc(k.id)}">
           ${['verde','amarillo','rojo'].map(s => `<option value="${s}" ${k.semaforo === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
       </td>
-      <td><button type="button" class="btn-editar-fila" data-id="${k.id}" title="Editar">✎</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${esc(k.id)}" title="Editar">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin indicadores todavía.</td></tr>';
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
@@ -4161,16 +4168,16 @@ async function cargarProyectos() {
   const cont = document.getElementById('tabla-proyectos');
   cont.innerHTML = cacheProyectos.map(p => `
     <tr>
-      <td class="mono">${p.codigo}</td>
-      <td>${p.nombre}</td>
+      <td class="mono">${esc(p.codigo)}</td>
+      <td>${esc(p.nombre)}</td>
       <td>${p.procesos ? p.procesos.codigo : '—'}</td>
       <td>
-        <select class="select-estado pill ${p.estado}" data-id="${p.id}" data-tabla="proyectos">
+        <select class="select-estado pill ${esc(p.estado)}" data-id="${esc(p.id)}" data-tabla="proyectos">
           ${['planeacion','en_curso','pausado','cerrado','cancelado'].map(e => `<option value="${e}" ${p.estado === e ? 'selected' : ''}>${e.replace('_',' ')}</option>`).join('')}
         </select>
       </td>
       <td>${p.avance_pct || 0}%</td>
-      <td><button type="button" class="btn-editar-fila" data-id="${p.id}" title="Editar">✎</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${esc(p.id)}" title="Editar">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin proyectos todavía.</td></tr>';
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
@@ -4222,16 +4229,16 @@ async function cargarRiesgos() {
   const cont = document.getElementById('tabla-riesgos');
   cont.innerHTML = cacheRiesgos.map(r => `
     <tr>
-      <td class="mono">${r.codigo}</td>
-      <td>${r.descripcion}</td>
+      <td class="mono">${esc(r.codigo)}</td>
+      <td>${esc(r.descripcion)}</td>
       <td>${r.probabilidad || '—'}</td>
       <td>${r.impacto || '—'}</td>
       <td>
-        <select class="select-estado pill ${r.estado}" data-id="${r.id}">
+        <select class="select-estado pill ${esc(r.estado)}" data-id="${esc(r.id)}">
           ${['identificado','en_tratamiento','mitigado','cerrado'].map(e => `<option value="${e}" ${r.estado === e ? 'selected' : ''}>${e.replace('_',' ')}</option>`).join('')}
         </select>
       </td>
-      <td><button type="button" class="btn-editar-fila" data-id="${r.id}" title="Editar">✎</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${esc(r.id)}" title="Editar">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin riesgos todavía.</td></tr>';
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
@@ -4285,16 +4292,16 @@ async function cargarTareas() {
   const cont = document.getElementById('tabla-tareas');
   cont.innerHTML = cacheTareas.map(t => `
     <tr>
-      <td class="mono">${t.codigo}</td>
-      <td>${t.titulo}</td>
+      <td class="mono">${esc(t.codigo)}</td>
+      <td>${esc(t.titulo)}</td>
       <td>${t.responsable || '—'}</td>
       <td>${t.fecha_limite || '—'}</td>
       <td>
-        <select class="select-estado pill ${t.estado}" data-id="${t.id}">
+        <select class="select-estado pill ${esc(t.estado)}" data-id="${esc(t.id)}">
           ${['pendiente','en_curso','cumplida','vencida','cancelada'].map(e => `<option value="${e}" ${t.estado === e ? 'selected' : ''}>${e.replace('_',' ')}</option>`).join('')}
         </select>
       </td>
-      <td><button type="button" class="btn-editar-fila" data-id="${t.id}" title="Editar">✎</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${esc(t.id)}" title="Editar">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin tareas todavía.</td></tr>';
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
@@ -4422,17 +4429,17 @@ async function cargarDocumentos() {
   cacheDocumentos = data || [];
   const cont = document.getElementById('tabla-documentos');
   cont.innerHTML = cacheDocumentos.map(d => `
-    <tr data-id="${d.id}">
-      <td class="mono">${d.codigo}</td>
-      <td>${d.nombre}</td>
-      <td>${d.version}</td>
+    <tr data-id="${esc(d.id)}">
+      <td class="mono">${esc(d.codigo)}</td>
+      <td>${esc(d.nombre)}</td>
+      <td>${esc(d.version)}</td>
       <td>
-        <select class="select-estado pill ${d.estado}" data-id="${d.id}">
+        <select class="select-estado pill ${esc(d.estado)}" data-id="${esc(d.id)}">
           ${[d.estado, ...(TRANSICIONES_DOCUMENTO[d.estado] || [])].map(e => `<option value="${e}" ${d.estado === e ? 'selected' : ''}>${e.replace('_',' ')}</option>`).join('')}
         </select>
       </td>
       <td>${d.fecha_vencimiento || '—'}</td>
-      <td><button type="button" class="btn-editar-fila" data-id="${d.id}" title="Editar">✎</button> <button type="button" class="btn-pdf-doc" data-id="${d.id}" title="PDF oficial con QR" style="border:0;background:none;cursor:pointer;font-size:12px;color:var(--rosa,#d8017c);">PDF</button></td>
+      <td><button type="button" class="btn-editar-fila" data-id="${esc(d.id)}" title="Editar">✎</button> <button type="button" class="btn-pdf-doc" data-id="${esc(d.id)}" title="PDF oficial con QR" style="border:0;background:none;cursor:pointer;font-size:12px;color:var(--rosa,#d8017c);">PDF</button></td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin documentos todavía.</td></tr>';
   cont.querySelectorAll('.btn-pdf-doc').forEach(btn => btn.addEventListener('click', () => generarPdfDocumento(btn.dataset.id)));
 
@@ -4502,7 +4509,7 @@ async function cargarEvidencias() {
       <td>${vinculo}</td>
       <td>${ev.subido_por || '—'}</td>
       <td>${fecha}</td>
-      <td><a href="${ev.url_archivo}" target="_blank" rel="noopener" class="enlace-evidencia">Abrir ↗</a></td>
+      <td><a href="${esc(ev.url_archivo)}" target="_blank" rel="noopener" class="enlace-evidencia">Abrir ↗</a></td>
     </tr>`;
   }).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin evidencias todavía.</td></tr>';
 }
@@ -4515,7 +4522,7 @@ const formGenerico = document.getElementById('form-generico');
 function selectorProcesoHTML(idCampo) {
   return `<div class="campo"><label>Proceso relacionado</label><select id="${idCampo}">
     <option value="">— Ninguno —</option>
-    ${cacheProcesos.map(p => `<option value="${p.id}">${p.codigo} · ${p.nombre}</option>`).join('')}
+    ${cacheProcesos.map(p => `<option value="${esc(p.id)}">${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join('')}
   </select></div>`;
 }
 function llenarSelectoresProceso() { /* los selects se regeneran al abrir cada form */ }
@@ -4647,9 +4654,9 @@ function abrirForm(tipo, procesoPreseleccionado) {
       <div class="campo"><label>Vincular a</label>
         <select id="f-vinculo">
           <option value="">— Ninguno —</option>
-          <optgroup label="Tareas">${cacheTareas.map(t => `<option value="tarea:${t.id}">${t.codigo} · ${t.titulo}</option>`).join('')}</optgroup>
-          <optgroup label="Proyectos">${cacheProyectos.map(p => `<option value="proyecto:${p.id}">${p.codigo} · ${p.nombre}</option>`).join('')}</optgroup>
-          <optgroup label="Documentos">${cacheDocumentos.map(d => `<option value="documento:${d.id}">${d.codigo} · ${d.nombre}</option>`).join('')}</optgroup>
+          <optgroup label="Tareas">${cacheTareas.map(t => `<option value="tarea:${esc(t.id)}">${esc(t.codigo)} · ${esc(t.titulo)}</option>`).join('')}</optgroup>
+          <optgroup label="Proyectos">${cacheProyectos.map(p => `<option value="proyecto:${esc(p.id)}">${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join('')}</optgroup>
+          <optgroup label="Documentos">${cacheDocumentos.map(d => `<option value="documento:${esc(d.id)}">${esc(d.codigo)} · ${esc(d.nombre)}</option>`).join('')}</optgroup>
         </select>
       </div>
       <div class="fila-botones"><button type="button" class="btn-salir" id="f-cancelar">Cancelar</button><button type="submit" class="btn-primario">Guardar</button></div>`;

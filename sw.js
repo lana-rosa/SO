@@ -3,7 +3,7 @@
 // reciente de internet primero, y solo usa la copia guardada si no hay
 // conexión. Así se evita el problema que tuvimos con el ERP, donde una
 // copia vieja se quedó sirviendo contenido desactualizado.
-const CACHE_NAME = 'lr-os-v9';
+const CACHE_NAME = 'lr-os-v10';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -19,6 +19,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // Solo se guarda en caché lo del propio sitio. Nada de Supabase, del Worker ni con Authorization (datos privados).
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || event.request.headers.has('Authorization')) return;
   event.respondWith(
     fetch(event.request)
       .then((respuesta) => {
