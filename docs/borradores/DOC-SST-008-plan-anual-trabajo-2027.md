@@ -21,7 +21,7 @@
 ## 3. Cronograma (propuesta; responsables y fechas a confirmar)
 | Mes | Actividad | Estándar | Responsable | Recurso |
 |---|---|---|---|---|
-| Ene | Designar responsable del SG-SST y Vigía; firmar la Política | 1 | Dirección | [$] |
+| Ene | Contratar al responsable del DISEÑO (con licencia SST); la persona que administre hace el curso de 50 h; designar Vigía; firmar la Política | 1 | Dirección | [$] |
 | Ene | Verificar afiliaciones y soportes de seguridad social | 2 | [admin.] | — |
 | Ene–Feb | Exámenes médicos de ingreso/periódicos (según el médico) | 5 | [responsable] | [$] |
 | Feb | Matriz de peligros con asesoría de la ARL | 6 | [responsable + ARL] | ARL |
