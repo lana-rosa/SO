@@ -1,4 +1,5 @@
 # DOC-SST-002 · Reglamento de Higiene y Seguridad Industrial
+**AVISO (30-nov-2026):** el artículo 349 del Código Sustantivo del Trabajo obliga a tener reglamento de higiene y seguridad desde 10 trabajadores permanentes (empresas industriales). Lana Rosa tiene menos de 10, así que este documento podría NO ser obligatorio; confirmar con la ARL antes de seguir. Se conserva como borrador opcional.
 **Proceso:** PA-07 · **Versión:** 0.2 (borrador para revisión) · **Estado:** BORRADOR — no está aprobado ni es vigente
 **Preparado con IA el 30-nov-2026 como punto de partida. Debe revisarlo una persona con licencia en SST y la Dirección. Los textos en [corchetes] los completa la empresa; no los inventé.**
 
