@@ -37,3 +37,6 @@
 
 ## Revisión de seguridad con IA (30-nov-2026) — NO es una revisión humana
 Revisor: agente de IA independiente, solo lectura. Hallazgos principales: (1) falta escapar textos en index.html (XSS) y política CSP; (2) el service worker guarda en caché datos autenticados; (3) lectura por proceso demasiado amplia (incluye tablas con datos de personas); (4) inmutabilidad: se puede crear un documento directo en «vigente», y cambios de vigencia/aprobador no quedan en bitácora; (5) QR: la huella no incluye el contenido del PDF; (6) funciones y grants anchos (ERP); (7) protección de contraseñas filtradas desactivada. Sin comprobar: consolas (sesión, MFA, respaldos), Worker. Correcciones: pendientes del sí de Jennifer. Se repite si la Dirección contrata un asesor humano.
+
+## Manual de consolas entregado (30-nov-2026)
+Jennifer confirmó que hará llegar a Sara `docs/manual-consolas-pendientes.md` (contraseñas filtradas, MFA, sesiones, respaldos, accesos, Pages, Worker). Estado de los pasos: pendiente de que Sara los marque.
