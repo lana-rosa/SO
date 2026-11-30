@@ -27,3 +27,10 @@
 - Fondo Emprender exige SG-SST y documentos formales: los borradores siguen sin redactar.
 - Historial de incidentes en esta configuración: GitHub Pages del SO y "Exposed schemas" de Supabase ya se apagaron solos una vez; revisarlos antes de la apertura.
 - Si alguien queda con rol taller sin "Taller SO", verá Producción y SST; revisar los roles al crear empleados.
+
+## Decisiones y cambios recientes (24-nov a 30-nov-2026)
+- Dirección = Jennifer y Sara. Acceso al SO: administradoras siempre; otros solo lectura con claves `so-proceso-<CÓDIGO>` del ERP (con vencimiento). Roles «Gerencia SO» y «Taller SO» retirados; políticas del rol taller quitadas.
+- Aplicado en la base (con rollback y sí de Jennifer): documentos inmutables (hash, bitácora, estados), cron diario de vigencia (6:00 Bogotá), permisos de lectura por proceso, vencimiento de accesos.
+- Publicado: arreglo del Dashboard (conserva caché y avisa), inventario crítico solo mención + enlace al ERP, estados de documentos, acceso solo administradoras / por permiso.
+- Preparado sin publicar: PDF con QR y Excel de documentos (rama fase1-pdf-excel); resumen diario sin Worker (espera revisión de Sara y el flujo de caja).
+- Pendiente: revisión del asesor de seguridad de las migraciones; QR público de verificación (decisión de Jennifer/Sara); MFA (plan de Supabase).
