@@ -40,3 +40,9 @@ Revisor: agente de IA independiente, solo lectura. Hallazgos principales: (1) fa
 
 ## Manual de consolas entregado (30-nov-2026)
 Jennifer confirmó que hará llegar a Sara `docs/manual-consolas-pendientes.md` (contraseñas filtradas, MFA, sesiones, respaldos, accesos, Pages, Worker). Estado de los pasos: pendiente de que Sara los marque.
+
+## Entrar con Google y /gestion/ (4-dic-2026)
+- «Iniciar sesión con Google» publicado (main 10379c6, sw.js v12) y probado por Jennifer: llega al Dashboard. Requiere en Supabase → Authentication → URL Configuration → Redirect URLs: `https://larova.lanarosacrochet.com/gestion/`, `.../gestion/**`, `https://lana-rosa.github.io/SO/`, `.../SO/**` (no cambiar la Site URL, es de la tienda).
+- Acceso: administradora o permiso so-proceso-* vigente; otra cuenta de Google ve «Esta cuenta de Google no tiene acceso» y se cierra la sesión. Cierre por inactividad: 15 min.
+- /gestion/ (LAROVA) reenvía en vivo a GitHub Pages del SO (Cloudflare Pages del ERP). Si algo publicado no aparece, primero borrar datos del sitio en el navegador (copia vieja del service worker).
+- Pendiente: mostrar «Versión N» en la pantalla de entrada (propuesto, sin publicar).
