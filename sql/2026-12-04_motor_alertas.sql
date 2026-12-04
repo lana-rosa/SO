@@ -1,4 +1,4 @@
--- Fase 1 — Motor de alertas determinístico con semáforo. PROPUESTA, NO APLICADA (🔴 base compartida).
+-- Fase 1 — Motor de alertas determinístico con semáforo. APLICADA el 4-dic-2026 (migración so_motor_alertas) con el sí de Jennifer. La tarea diaria (cron) NO está activada.
 -- Reglas fijas (sin IA). Corre una vez al día a las 6:30 a. m. hora de Bogotá (11:30 UTC; fuera de sábados 9-7).
 -- Semáforo: baja / amarilla / roja. Escalamiento: roja abierta >3 días queda marcada «escalada» (el aviso al suplente
 -- depende de decisiones de la Dirección: suplentes y canal de aviso; por ahora solo se marca y se ve en el SO).
