@@ -490,7 +490,7 @@
       <div class="encabezado-vista"><h2>Indicadores</h2><p>KPI por proceso, con meta, resultado y semáforo.</p></div>
       <div class="barra-lista"><span></span><button class="btn-secundario" id="btn-nuevo-indicador">+ Nuevo indicador</button></div>
       <table class="tabla-simple">
-        <thead><tr><th>Código</th><th>Nombre</th><th>Meta</th><th>Resultado</th><th>Semáforo</th><th></th></tr></thead>
+        <thead><tr><th>Código</th><th>Nombre</th><th>Meta</th><th>Resultado</th><th>Tendencia</th><th>Semáforo</th><th></th></tr></thead>
         <tbody id="tabla-indicadores"></tbody>
       </table>
     </section>
@@ -4246,10 +4246,24 @@ function abrirFormOportunidadMejora(procesoId, oportunidadExistente) {
 }
 
 /* ---------------- KPI / DASHBOARD ---------------- */
+let medicionesPorIndicador = {};
+function tendenciaSvg(medidas) {
+  const v = (medidas || []).slice(-8).map(m => Number(m.valor));
+  if (v.length < 2) return '<span style="color:var(--tinta-suave);font-size:12px;">' + (v.length ? v.length + ' medición' : 'sin mediciones') + '</span>';
+  const min = Math.min(...v), max = Math.max(...v), rango = (max - min) || 1;
+  const pts = v.map((x, i) => (i * 80 / (v.length - 1)).toFixed(1) + ',' + (22 - ((x - min) / rango) * 20).toFixed(1)).join(' ');
+  return '<svg width="84" height="24" viewBox="-2 0 84 24" aria-label="Tendencia"><polyline points="' + pts + '" fill="none" stroke="#d8017c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 async function cargarIndicadores() {
   const { data, error } = await supabase.from('indicadores').select('*').order('codigo');
   if (error) { console.error(error); return; }
   cacheIndicadores = data || [];
+  // Historial de mediciones (si la tabla aún no existe, el tablero funciona sin tendencia).
+  medicionesPorIndicador = {};
+  try {
+    const { data: med, error: errMed } = await supabase.from('indicadores_mediciones').select('indicador_id, fecha, valor').order('fecha', { ascending: true });
+    if (!errMed) (med || []).forEach(m => { (medicionesPorIndicador[m.indicador_id] = medicionesPorIndicador[m.indicador_id] || []).push(m); });
+  } catch (e) { /* sin historial */ }
   pintarKpis(cacheIndicadores);
   pintarTablaIndicadores(cacheIndicadores);
 }
@@ -4267,6 +4281,25 @@ function pintarKpis(indicadores) {
     </div>`).join('');
 }
 
+function abrirMedicion(id, fila) {
+  if (fila.nextElementSibling && fila.nextElementSibling.classList.contains('fila-medicion')) { fila.nextElementSibling.remove(); return; }
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const tr = document.createElement('tr');
+  tr.className = 'fila-medicion';
+  tr.innerHTML = `<td colspan="7" style="background:var(--rosa-suave,#fbe9f3);padding:10px 12px;"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <input type="number" step="any" class="med-valor" placeholder="Valor" style="width:110px;padding:6px 8px;border:1px solid var(--borde);border-radius:8px;font:inherit;font-size:13px;" />
+    <input type="date" class="med-fecha" value="${hoy}" style="padding:6px 8px;border:1px solid var(--borde);border-radius:8px;font:inherit;font-size:13px;" />
+    <input type="text" class="med-nota" placeholder="Nota (opcional)" style="flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--borde);border-radius:8px;font:inherit;font-size:13px;" />
+    <button type="button" class="btn-primario med-ok" style="width:auto;padding:6px 14px;font-size:12px;">Guardar medición</button></div></td>`;
+  fila.after(tr);
+  tr.querySelector('.med-ok').addEventListener('click', async () => {
+    const valor = tr.querySelector('.med-valor').value;
+    if (valor === '') { alert('Escribe el valor medido.'); return; }
+    const { error } = await supabase.from('indicadores_mediciones').insert({ indicador_id: id, valor: Number(valor), fecha: tr.querySelector('.med-fecha').value || hoy, nota: tr.querySelector('.med-nota').value || null });
+    if (error) { alert('No se pudo guardar la medición: ' + error.message); return; }
+    cargarIndicadores();
+  });
+}
 function pintarTablaIndicadores(data) {
   const cont = document.getElementById('tabla-indicadores');
   cont.innerHTML = data.map(k => `
@@ -4274,14 +4307,18 @@ function pintarTablaIndicadores(data) {
       <td class="mono">${esc(k.codigo)}</td>
       <td>${esc(k.nombre)}</td>
       <td>${esc(k.meta ?? '—')}</td>
-      <td>${esc(k.resultado_actual ?? '—')}</td>
+      <td>${esc(k.resultado_actual ?? '—')} ${esc(k.unidad || '')}</td>
+      <td>${tendenciaSvg(medicionesPorIndicador[k.id])}</td>
       <td>
-        <select class="select-estado pill ${esc(k.semaforo)}" data-id="${esc(k.id)}">
+        ${(medicionesPorIndicador[k.id] || []).length && k.meta != null
+          ? `<span class="pill ${esc(k.semaforo)}" title="Automático según la meta (${k.sentido === 'menor' ? 'menos es mejor' : 'más es mejor'})">${esc(k.semaforo || '—')}</span>`
+          : `<select class="select-estado pill ${esc(k.semaforo)}" data-id="${esc(k.id)}">
           ${['verde','amarillo','rojo'].map(s => `<option value="${s}" ${k.semaforo === s ? 'selected' : ''}>${s}</option>`).join('')}
-        </select>
+        </select>`}
       </td>
-      <td><button type="button" class="btn-editar-fila" data-id="${esc(k.id)}" title="Editar">✎</button></td>
-    </tr>`).join('') || '<tr><td colspan="6" style="color:#6b6270;">Sin indicadores todavía.</td></tr>';
+      <td><button type="button" class="btn-medir-ind" data-id="${esc(k.id)}" title="Registrar medición" style="border:0;background:none;cursor:pointer;font-size:12px;color:var(--rosa-fuerte,#d8017c);font-weight:600;">Medir</button> <button type="button" class="btn-editar-fila" data-id="${esc(k.id)}" title="Editar">✎</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:#6b6270;">Sin indicadores todavía.</td></tr>';
+  cont.querySelectorAll('.btn-medir-ind').forEach(btn => btn.addEventListener('click', () => abrirMedicion(btn.dataset.id, btn.closest('tr'))));
 
   cont.querySelectorAll('.select-estado').forEach(sel => {
     sel.addEventListener('change', () => cambiarEstadoSimple('indicadores', sel.dataset.id, sel.value, cargarIndicadores));
@@ -4770,12 +4807,14 @@ function abrirForm(tipo, procesoPreseleccionado) {
       <div class="campo"><label>Meta</label><input type="number" step="any" id="f-meta" /></div>
       <div class="campo"><label>Resultado actual</label><input type="number" step="any" id="f-resultado" /></div>
       <div class="campo"><label>Unidad</label><input type="text" id="f-unidad" placeholder="%, COP, unidades..." /></div>
-      <div class="campo"><label>Semáforo</label><select id="f-semaforo"><option value="verde">Verde</option><option value="amarillo">Amarillo</option><option value="rojo">Rojo</option></select></div>
+      <div class="campo"><label>¿Qué es mejor?</label><select id="f-sentido"><option value="mayor">Más es mejor (ventas, cumplimiento)</option><option value="menor">Menos es mejor (defectos, tiempos)</option></select></div>
+      <div class="campo"><label>Semáforo inicial</label><select id="f-semaforo"><option value="verde">Verde</option><option value="amarillo">Amarillo</option><option value="rojo">Rojo</option></select></div>
       ${selectorProcesoHTML('f-proceso')}
       <div class="fila-botones"><button type="button" class="btn-salir" id="f-cancelar">Cancelar</button><button type="submit" class="btn-primario">Guardar</button></div>`;
     formGenerico.onsubmit = async (e) => {
       e.preventDefault();
       await supabase.from('indicadores').insert({
+        sentido: document.getElementById('f-sentido').value,
         codigo: generarCodigo('KPI'),
         nombre: document.getElementById('f-nombre').value,
         meta: document.getElementById('f-meta').value || null,
