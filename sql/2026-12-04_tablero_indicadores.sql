@@ -1,4 +1,4 @@
--- Fase 1 — Tablero de indicadores (PEM-01): historial de mediciones y semáforo automático. PROPUESTA, NO APLICADA (🔴).
+-- Fase 1 — Tablero de indicadores (PEM-01): historial de mediciones y semáforo automático. APLICADA el 4-dic-2026 (migración so_tablero_indicadores) con el sí de Jennifer; además se revocaron update/delete/truncate a authenticated en mediciones y delete/truncate en alertas.
 -- Hoy cada indicador guarda solo «resultado_actual» y un semáforo manual; no hay historial ni tendencia.
 -- Regla del semáforo (fija, sin IA): sentido 'mayor' (más es mejor) → verde si valor ≥ meta; amarillo si está dentro de la tolerancia
 -- (por defecto 10 % por debajo de la meta); rojo si no. Sentido 'menor' (menos es mejor): verde si valor ≤ meta; amarillo hasta +tolerancia; rojo si no.
