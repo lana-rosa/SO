@@ -381,6 +381,10 @@
   </aside>
 
   <main>
+    <div id="buscador-global" style="position:relative;margin-bottom:14px;">
+      <input type="search" id="buscar-texto" placeholder="Buscar en documentos, procesos, riesgos, tareas…" autocomplete="off" aria-label="Buscar" style="width:100%;padding:10px 14px;border:1px solid var(--borde,#e5dfe0);border-radius:999px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box;" />
+      <div id="buscar-resultados" style="display:none;position:absolute;left:0;right:0;top:46px;z-index:30;background:#fff;border:1px solid var(--borde,#e5dfe0);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);max-height:60vh;overflow:auto;"></div>
+    </div>
     <!-- ---- DASHBOARD ---- -->
     <section class="vista activa" data-vista="dashboard">
       <div class="encabezado-vista">
@@ -661,6 +665,38 @@ function mostrarApp() {
   document.getElementById('usuario-actual').textContent = sesionActual.user.email;
   cargarTodo();
 }
+
+/* ---------------- BUSCADOR GLOBAL (texto completo en la base; respeta permisos) ---------------- */
+let temporizadorBusqueda = null;
+async function buscarGlobal(texto) {
+  const caja = document.getElementById('buscar-resultados');
+  if (texto.trim().length < 2) { caja.style.display = 'none'; return; }
+  caja.style.display = 'block';
+  caja.innerHTML = '<div style="padding:12px;color:var(--tinta-suave);font-size:13px;">Buscando…</div>';
+  const { data, error } = await supabase.rpc('fn_buscar', { p_q: texto });
+  if (document.getElementById('buscar-texto').value.trim() !== texto.trim()) return; // llegó tarde
+  if (error) { caja.innerHTML = '<div style="padding:12px;font-size:13px;">No se pudo buscar ahora.</div>'; return; }
+  if (!data || !data.length) { caja.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--tinta-suave);">Sin resultados para «' + esc(texto) + '».</div>'; return; }
+  caja.innerHTML = data.map((r, i) => `<div class="res-busqueda" data-i="${i}" style="padding:10px 14px;border-bottom:1px solid var(--borde,#eee);cursor:pointer;">
+      <div style="font-size:11px;color:var(--rosa-fuerte,#d8017c);font-weight:600;text-transform:uppercase;">${esc(r.tipo)}${r.proceso_codigo ? ' · ' + esc(r.proceso_codigo) : ''}</div>
+      <div style="font-size:14px;font-weight:600;">${esc(r.titulo)}</div>
+      <div style="font-size:12px;color:var(--tinta-suave);">${esc(r.detalle)}</div></div>`).join('');
+  caja.querySelectorAll('.res-busqueda').forEach(el => el.addEventListener('click', () => irAResultado(data[Number(el.dataset.i)])));
+}
+function irAResultado(r) {
+  document.getElementById('buscar-resultados').style.display = 'none';
+  const vistas = { 'documento': 'documentos', 'proyecto': 'proyectos', 'riesgo': 'riesgos', 'tarea': 'tareas', 'indicador': 'indicadores' };
+  if (r.tipo === 'proceso') abrirDetalleProceso(r.id);
+  else if (r.tipo === 'línea estratégica') abrirDetalleLinea(r.id);
+  else if (vistas[r.tipo]) mostrarVista(vistas[r.tipo], null);
+  else { const p = cacheProcesos.find(x => x.codigo === r.proceso_codigo); if (p) abrirDetalleProceso(p.id); }
+}
+document.getElementById('buscar-texto').addEventListener('input', (e) => {
+  clearTimeout(temporizadorBusqueda);
+  const t = e.target.value;
+  temporizadorBusqueda = setTimeout(() => buscarGlobal(t), 300);
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('#buscador-global')) document.getElementById('buscar-resultados').style.display = 'none'; });
 
 /* ---------------- NAVEGACIÓN ---------------- */
 // Historial: cada pantalla queda en el historial del navegador, así «atrás» vuelve a la pantalla anterior del SO.
