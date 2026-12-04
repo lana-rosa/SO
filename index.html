@@ -603,7 +603,7 @@ formLogin.addEventListener('submit', async (e) => {
 document.getElementById('btn-google').addEventListener('click', async () => {
   errorLogin.style.display = 'none';
   // Mismo proyecto y mismo cliente de Google del ERP; vuelve a esta misma dirección.
-  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
   if (error) { errorLogin.textContent = 'No se pudo iniciar con Google: ' + error.message; errorLogin.style.display = 'block'; }
 });
 
