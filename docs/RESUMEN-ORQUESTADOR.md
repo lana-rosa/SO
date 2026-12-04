@@ -46,3 +46,6 @@ Jennifer confirmó que hará llegar a Sara `docs/manual-consolas-pendientes.md` 
 - Acceso: administradora o permiso so-proceso-* vigente; otra cuenta de Google ve «Esta cuenta de Google no tiene acceso» y se cierra la sesión. Cierre por inactividad: 15 min.
 - /gestion/ (LAROVA) reenvía en vivo a GitHub Pages del SO (Cloudflare Pages del ERP). Si algo publicado no aparece, primero borrar datos del sitio en el navegador (copia vieja del service worker).
 - Pendiente: mostrar «Versión N» en la pantalla de entrada (propuesto, sin publicar).
+
+## Copiloto gerencial (4-dic-2026)
+Diseño en docs/copiloto-diseno.md. Jennifer decidió NO hacer por ahora la prueba con su cuenta personal de Google. Queda pausado hasta que la Dirección decida proveedor, tope de gasto, retención y a nombre de quién queda la cuenta (el negocio). Buscador, alertas y tablero de indicadores ya funcionan sin IA.

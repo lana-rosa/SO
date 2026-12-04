@@ -1,5 +1,7 @@
 # Copiloto gerencial del SO — diseño propuesto (4-dic-2026)
-Estado: **DISEÑO, nada construido.** Falta una decisión de la Dirección: **proveedor de IA** (y tope de gasto y retención). Esta página es neutral entre proveedores; quien la escribió es un modelo de Anthropic, así que la Dirección debe valorar esa comparación con ojo crítico.
+Estado: **PAUSADO por decisión de Jennifer (4-dic-2026): no se hará la prueba con la cuenta personal de Google. Nada construido.** Se retoma cuando la Dirección decida proveedor y a nombre de quién queda la cuenta (idealmente el negocio).
+
+Estado anterior: **DISEÑO, nada construido.** Falta una decisión de la Dirección: **proveedor de IA** (y tope de gasto y retención). Esta página es neutral entre proveedores; quien la escribió es un modelo de Anthropic, así que la Dirección debe valorar esa comparación con ojo crítico.
 
 ## Qué hace (y qué no)
 - **Solo lectura:** responde preguntas como «¿qué documentos vencen este mes?», «¿cómo van los indicadores de PM-02?», «¿qué alertas rojas hay?». **No crea, edita ni borra nada.**
