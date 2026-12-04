@@ -552,8 +552,24 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('No se pudo registrar el service worker:', err));
+    const hayControlador = !!navigator.serviceWorker.controller; // si ya había uno, un cambio significa versión nueva
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      // Busca versión nueva al abrir, cada 30 minutos y al volver a la pestaña.
+      setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch((err) => console.warn('No se pudo registrar el service worker:', err));
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hayControlador) mostrarAvisoVersion(); });
   });
+}
+function mostrarAvisoVersion() {
+  if (document.getElementById('aviso-version')) return;
+  const d = document.createElement('div');
+  d.id = 'aviso-version';
+  d.setAttribute('role', 'status');
+  d.style.cssText = 'position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:16px;z-index:100;background:#2b2330;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);';
+  d.innerHTML = '<span>Hay una versión nueva del SO.</span><button type="button" style="background:#d8017c;color:#fff;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;">Recargar</button>';
+  d.querySelector('button').addEventListener('click', () => location.reload());
+  document.body.appendChild(d);
 }
 
 const NOMBRES_CATEGORIA = {
