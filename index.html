@@ -306,6 +306,9 @@
   .pill.vencida{background:#fbe9e9;color:var(--rojo);}
   body.solo-lectura [id^="btn-nuevo"], body.solo-lectura .btn-editar-fila{display:none !important;}
   body.solo-lectura .select-estado{pointer-events:none;}
+  body.solo-lectura .btn-cerrar-alerta{display:none !important;}
+  .semaf{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none;}
+  .semaf.roja{background:var(--rojo);}.semaf.amarilla{background:var(--ambar);}.semaf.baja{background:#9a8f9f;}
   .pill.cancelada, .pill.cancelado, .pill.obsoleto, .pill.anulado{background:var(--blanco-hueso);color:var(--tinta-suave);text-decoration:line-through;}
   .pill.planeacion, .pill.identificado, .pill.borrador{background:#eef2f6;color:var(--tinta-suave);}
   .pill.pausado, .pill.en_revision, .pill.amarillo{background:#fff3e0;color:var(--ambar);}
@@ -410,6 +413,11 @@
             <div class="desc">Ventas, inventario, contabilidad, nómina</div>
           </div>
         </div>
+      </div>
+
+      <div class="panel-erp" id="panel-alertas-so" style="margin-bottom:16px;">
+        <h3>Alertas de gestión <span id="alertas-so-conteo" style="display:flex;gap:10px;font-size:12px;font-weight:600;"></span></h3>
+        <div id="alertas-so-lista" class="vacio-mini">Cargando…</div>
       </div>
 
       <div class="encabezado-vista" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -682,6 +690,49 @@ function mostrarApp() {
   cargarTodo();
 }
 
+/* ---------------- ALERTAS DE GESTIÓN (reglas fijas de la base; se cierran con nota) ---------------- */
+const ORDEN_SEVERIDAD = { roja: 0, amarilla: 1, baja: 2 };
+async function cargarAlertasSO() {
+  const lista = document.getElementById('alertas-so-lista');
+  const { data, error } = await supabase.from('alertas').select('*').eq('estado', 'abierta').order('generada_en', { ascending: false });
+  if (error) { lista.innerHTML = '<div class="vacio-mini">No se pudieron cargar las alertas.</div>'; return; }
+  const alertas = (data || []).sort((a, b) => (ORDEN_SEVERIDAD[a.severidad] - ORDEN_SEVERIDAD[b.severidad]));
+  const n = sev => alertas.filter(a => a.severidad === sev).length;
+  document.getElementById('alertas-so-conteo').innerHTML =
+    `<span><span class="semaf roja"></span>${n('roja')}</span><span><span class="semaf amarilla"></span>${n('amarilla')}</span><span><span class="semaf baja"></span>${n('baja')}</span>`;
+  if (!alertas.length) { lista.innerHTML = '<div class="vacio-mini">Sin alertas abiertas. ✓</div>'; return; }
+  lista.classList.remove('vacio-mini');
+  lista.innerHTML = alertas.slice(0, 10).map(a => `
+    <div class="fila-alerta" data-id="${esc(a.id)}" style="padding:10px 0;border-top:1px solid var(--borde);">
+      <div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;">
+        <div style="display:flex;align-items:flex-start;"><span class="semaf ${esc(a.severidad)}" style="margin-top:5px;"></span>
+          <div><div style="font-size:14px;font-weight:600;">${esc(a.titulo)}</div>
+          <div style="font-size:12px;color:var(--tinta-suave);">${esc(a.detalle)}${a.escalada_en ? ' · <b>Escalada</b>' : ''}${a.responsable ? ' · ' + esc(a.responsable) : ''}</div></div></div>
+        <button type="button" class="btn-secundario btn-cerrar-alerta" data-id="${esc(a.id)}" style="font-size:12px;padding:5px 10px;flex:none;">Cerrar</button>
+      </div>
+    </div>`).join('') + (alertas.length > 10 ? `<div style="font-size:12px;color:var(--tinta-suave);padding-top:8px;">Y ${alertas.length - 10} más…</div>` : '');
+  lista.querySelectorAll('.btn-cerrar-alerta').forEach(btn => btn.addEventListener('click', () => abrirCierreAlerta(btn.dataset.id)));
+}
+function abrirCierreAlerta(id) {
+  const fila = document.querySelector('.fila-alerta[data-id="' + CSS.escape(id) + '"]');
+  if (!fila || fila.querySelector('.cierre-alerta')) return;
+  const f = document.createElement('div');
+  f.className = 'cierre-alerta';
+  f.style.cssText = 'margin-top:8px;';
+  f.innerHTML = '<textarea rows="2" placeholder="Qué se hizo para resolverla (mínimo 10 caracteres)" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px;border:1px solid var(--borde);border-radius:8px;"></textarea><div style="display:flex;gap:8px;margin-top:6px;"><button type="button" class="btn-primario" style="padding:6px 14px;font-size:12px;width:auto;">Cerrar alerta</button><button type="button" class="btn-secundario" style="font-size:12px;padding:6px 12px;">Cancelar</button></div>';
+  fila.appendChild(f);
+  const [ok, cancelar] = f.querySelectorAll('button');
+  cancelar.addEventListener('click', () => f.remove());
+  ok.addEventListener('click', async () => {
+    const nota = f.querySelector('textarea').value.trim();
+    if (nota.length < 10) { alert('Escribe una nota de al menos 10 caracteres.'); return; }
+    ok.disabled = true;
+    const { error } = await supabase.rpc('fn_cerrar_alerta', { p_id: id, p_nota: nota });
+    if (error) { alert('No se pudo cerrar: ' + error.message); ok.disabled = false; return; }
+    cargarAlertasSO();
+  });
+}
+
 /* ---------------- BUSCADOR GLOBAL (texto completo en la base; respeta permisos) ---------------- */
 let temporizadorBusqueda = null;
 async function buscarGlobal(texto) {
@@ -785,7 +836,8 @@ async function cargarTodo() {
     cargarDocumentos(),
     cargarEvidencias(),
     cargarLineas(),
-    cargarResumenErp()
+    cargarResumenErp(),
+    cargarAlertasSO()
   ]);
   pintarGridLineas();
   if (!history.state || !history.state.so) aplicarHashInicial();
