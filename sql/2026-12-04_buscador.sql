@@ -1,4 +1,4 @@
--- Fase 1 — Buscador global (texto completo de PostgreSQL, español). PROPUESTA, NO APLICADA (🔴 base compartida).
+-- Fase 1 — Buscador global (texto completo de PostgreSQL, español). APLICADA el 4-dic-2026 (migración so_buscador_global) con el sí de Jennifer.
 -- SECURITY INVOKER: respeta las políticas RLS; cada persona solo encuentra lo que ya puede ver
 -- (administradoras todo; con permiso so-proceso-X solo ese proceso). No guarda nada. Sin extensiones nuevas.
 create or replace function sistema_operativo.fn_buscar(p_q text)
