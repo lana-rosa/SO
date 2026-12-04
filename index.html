@@ -75,6 +75,10 @@
   .btn-primario:hover{background:#b40166;}
   .btn-primario:disabled{opacity:.6;cursor:default;}
   #error-login{color:var(--rojo);font-size:13px;margin-top:12px;display:none;}
+  .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:999px;padding:11px 16px;font:500 14px 'Poppins',system-ui,sans-serif;cursor:pointer;}
+  .btn-google:hover{background:#f6f6f6;}
+  .separador-login{display:flex;align-items:center;gap:12px;color:var(--tinta-suave);font-size:12px;margin:16px 0;}
+  .separador-login::before,.separador-login::after{content:'';flex:1;height:1px;background:var(--borde,#e5dfe0);}
   .nota-auth{font-size:12px;color:var(--tinta-suave);margin-top:20px;line-height:1.5;border-top:1px dashed var(--borde);padding-top:16px;}
 
   /* ---------- APP SHELL ---------- */
@@ -332,6 +336,8 @@
     <div class="marca-login"><span class="punto"></span><span>Lana Rosa</span></div>
     <h1>Sistema Operativo</h1>
     <p class="sub">El cerebro digital de Lana Rosa — gestión, procesos y proyectos.</p>
+    <button type="button" class="btn-google" id="btn-google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Iniciar sesión con Google</span></button>
+    <div class="separador-login"><span>o con correo y contraseña</span></div>
     <form id="form-login">
       <div class="campo">
         <label for="correo">Correo</label>
@@ -590,6 +596,23 @@ formLogin.addEventListener('submit', async (e) => {
   mostrarApp();
 });
 
+document.getElementById('btn-google').addEventListener('click', async () => {
+  errorLogin.style.display = 'none';
+  // Mismo proyecto y mismo cliente de Google del ERP; vuelve a esta misma dirección.
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) { errorLogin.textContent = 'No se pudo iniciar con Google: ' + error.message; errorLogin.style.display = 'block'; }
+});
+
+// Cierre por inactividad: 15 minutos sin tocar la pantalla.
+const MINUTOS_INACTIVIDAD = 15;
+let ultimaActividad = Date.now();
+['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true }));
+setInterval(async () => {
+  if (!sesionActual || Date.now() - ultimaActividad < MINUTOS_INACTIVIDAD * 60000) return;
+  await supabase.auth.signOut();
+  location.reload();
+}, 30000);
+
 document.getElementById('btn-salir').addEventListener('click', async () => {
   await supabase.auth.signOut();
   try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
@@ -601,6 +624,7 @@ document.getElementById('btn-salir').addEventListener('click', async () => {
 // Para ampliar el acceso más adelante: usar los permisos del ERP (permisos_modulos_usuario), no una lista propia.
 async function esAdministradora() {
   let ok = false, soloLectura = false;
+  const esGoogle = !!(sesionActual && sesionActual.user && sesionActual.user.app_metadata && sesionActual.user.app_metadata.provider === 'google');
   try {
     const { data } = await supabase.schema('public').from('usuarios_roles').select('rol, activo').eq('user_id', sesionActual.user.id).maybeSingle();
     if (data && data.activo && data.rol === 'administrador') ok = true;
@@ -616,7 +640,7 @@ async function esAdministradora() {
     sesionActual = null;
     appEl.classList.remove('visible');
     pantallaLogin.style.display = '';
-    errorLogin.textContent = 'No tienes acceso a Gestión.';
+    errorLogin.textContent = esGoogle ? 'Esta cuenta de Google no tiene acceso. Pide acceso a la administración.' : 'No tienes acceso a Gestión.';
     errorLogin.style.display = 'block';
   }
   return ok;
