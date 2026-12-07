@@ -49,3 +49,6 @@ Jennifer confirmó que hará llegar a Sara `docs/manual-consolas-pendientes.md` 
 
 ## Copiloto gerencial (4-dic-2026)
 Diseño en docs/copiloto-diseno.md. Jennifer decidió NO hacer por ahora la prueba con su cuenta personal de Google. Queda pausado hasta que la Dirección decida proveedor, tope de gasto, retención y a nombre de quién queda la cuenta (el negocio). Buscador, alertas y tablero de indicadores ya funcionan sin IA.
+
+## Estado del SO (7-dic-2026) — ver docs/NOTAS-SO.md
+Hecho: control documental, acceso por permisos, Dashboard, buscador, alertas, indicadores, seguridad. A medias: copiloto en la rama `fase2-copiloto` (falta que Sara guarde la llave de la API). Chat renovado por tamaño.
