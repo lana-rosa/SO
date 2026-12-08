@@ -1,4 +1,4 @@
--- Copiloto gerencial (piloto de 2 semanas con la API de Anthropic abierta por Sara a nombre del negocio). PROPUESTA, NO APLICADA (🔴).
+-- Copiloto gerencial (piloto de 2 semanas con la API de Anthropic abierta por Sara a nombre del negocio). APLICADA el 8-dic-2026 con sí de Jennifer (migración so_copiloto_tablas); prueba previa con rollback OK.
 -- Solo lectura sobre los datos del SO. Aquí: configuración con tope y registro de consultas.
 -- El tope se mide en TOKENS (no en dinero, porque no verifiqué precios): Sara lo fija según el tope que ponga en la consola de Anthropic.
 create table sistema_operativo.copiloto_config (
@@ -43,8 +43,8 @@ revoke execute on function sistema_operativo.fn_consulta_bloquear() from public,
 create or replace function sistema_operativo.fn_copiloto_uso(p_usuario uuid)
 returns jsonb language sql stable security definer set search_path = public, pg_temp
 as $$ select jsonb_build_object(
-  'tokens_mes', coalesce((select sum(tokens_entrada + tokens_salida) from sistema_operativo.copiloto_consultas where creado_en >= date_trunc('month', now() at time zone 'America/Bogota')),0),
-  'preguntas_hoy', (select count(*) from sistema_operativo.copiloto_consultas where usuario = p_usuario and creado_en >= date_trunc('day', now() at time zone 'America/Bogota'))) $$;
+  'tokens_mes', coalesce((select sum(tokens_entrada + tokens_salida) from sistema_operativo.copiloto_consultas where creado_en >= date_trunc('month', now() at time zone 'America/Bogota') at time zone 'America/Bogota'),0),
+  'preguntas_hoy', (select count(*) from sistema_operativo.copiloto_consultas where usuario = p_usuario and creado_en >= date_trunc('day', now() at time zone 'America/Bogota') at time zone 'America/Bogota')) $$;
 revoke execute on function sistema_operativo.fn_copiloto_uso(uuid) from public, anon, authenticated;
 grant execute on function sistema_operativo.fn_copiloto_uso(uuid) to service_role;
 -- REVERSA: drop function sistema_operativo.fn_copiloto_uso(uuid), sistema_operativo.fn_consulta_bloquear(); drop table sistema_operativo.copiloto_consultas, sistema_operativo.copiloto_config;

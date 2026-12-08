@@ -1,5 +1,5 @@
-// Copiloto gerencial del SO — SOLO LECTURA. Edge Function de Supabase (Deno). PROPUESTA, NO DESPLEGADA.
-// Secreto requerido (lo guarda Sara en Supabase → Edge Functions → Secrets; NUNCA en el código ni en un chat): ANTHROPIC_API_KEY.
+// Copiloto gerencial del SO — SOLO LECTURA. Edge Function de Supabase (Deno). Desplegada el 8-dic-2026 (nace apagada: copiloto_config.activo).
+// Secreto requerido (lo guarda Sara en Supabase → Edge Functions → Secrets; NUNCA en el código ni en un chat): COPILOTO_SO_KEY (no ANTHROPIC_API_KEY: ese nombre lo lee primero rosina-web, en el mismo proyecto).
 // Lee con la sesión de la persona (RLS), pide a Claude responder SOLO con esas fuentes y devuelve la respuesta con fuentes.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
@@ -74,6 +74,6 @@ export async function manejar(req, entorno) {
 if (typeof Deno !== 'undefined' && Deno.serve) {
   Deno.serve((req) => manejar(req, {
     SUPABASE_URL: Deno.env.get('SUPABASE_URL'), SUPABASE_ANON_KEY: Deno.env.get('SUPABASE_ANON_KEY'),
-    SERVICE_ROLE_KEY: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), ANTHROPIC_API_KEY: Deno.env.get('ANTHROPIC_API_KEY'),
+    SERVICE_ROLE_KEY: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), ANTHROPIC_API_KEY: Deno.env.get('COPILOTO_SO_KEY'),
   }));
 }
