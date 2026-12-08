@@ -415,6 +415,15 @@
         </div>
       </div>
 
+      <div class="panel-erp" id="panel-copiloto" style="margin-bottom:16px;display:none;">
+        <h3>Pregúntale al SO <span style="font-size:11px;font-weight:400;color:var(--tinta-suave);">piloto · solo lectura</span></h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="copiloto-pregunta" maxlength="500" placeholder="Ej.: ¿Qué documentos vencen este mes?" aria-label="Pregunta" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--borde);border-radius:999px;font:inherit;font-size:14px;" />
+          <button type="button" class="btn-primario" id="copiloto-enviar" style="width:auto;padding:9px 18px;">Preguntar</button>
+        </div>
+        <div id="copiloto-respuesta" style="margin-top:12px;font-size:14px;"></div>
+      </div>
+
       <div class="panel-erp" id="panel-alertas-so" style="margin-bottom:16px;">
         <h3>Alertas de gestión <span id="alertas-so-conteo" style="display:flex;gap:10px;font-size:12px;font-weight:600;"></span></h3>
         <div id="alertas-so-lista" class="vacio-mini">Cargando…</div>
@@ -690,6 +699,41 @@ function mostrarApp() {
   cargarTodo();
 }
 
+/* ---------------- COPILOTO (piloto; solo aparece si Sara lo activó y la función está desplegada) ---------------- */
+async function cargarCopiloto() {
+  try {
+    const { data, error } = await supabase.from('copiloto_config').select('activo').maybeSingle();
+    document.getElementById('panel-copiloto').style.display = (!error && data && data.activo) ? 'block' : 'none';
+  } catch (e) { document.getElementById('panel-copiloto').style.display = 'none'; }
+}
+async function preguntarCopiloto() {
+  const entrada = document.getElementById('copiloto-pregunta');
+  const caja = document.getElementById('copiloto-respuesta');
+  const pregunta = entrada.value.trim();
+  if (pregunta.length < 3) return;
+  const boton = document.getElementById('copiloto-enviar');
+  boton.disabled = true; caja.textContent = 'Pensando…';
+  try {
+    const { data, error } = await supabase.functions.invoke('copiloto', { body: { pregunta } });
+    if (error) {
+      let msg = 'No se pudo consultar ahora.';
+      try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const fuentes = (data.fuentes || []).map(f => `<li style="margin:2px 0;"><a href="#" class="fuente-copiloto" data-n="${esc(f.n)}" style="color:var(--rosa-fuerte,#d8017c);">[${esc(f.n)}]</a> ${esc(f.tipo)} · ${esc(f.titulo)}</li>`).join('');
+    caja.innerHTML = '<div style="white-space:pre-wrap;">' + esc(data.respuesta) + '</div>' + (fuentes ? '<div style="margin-top:8px;font-size:12px;color:var(--tinta-suave);">Fuentes:</div><ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' + fuentes + '</ul>' : '') +
+      '<div style="margin-top:8px;font-size:11px;color:var(--tinta-suave);">Respuesta generada por IA a partir de los datos del SO. Verifica antes de decidir.</div>';
+    caja.querySelectorAll('.fuente-copiloto').forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const f = data.fuentes.find(x => String(x.n) === a.dataset.n);
+      if (f) irAResultado({ tipo: f.tipo.split(' ')[0] === 'documento' ? 'documento' : f.tipo.split(' ')[0], id: f.id, proceso_codigo: f.proceso });
+    }));
+  } catch (e) { caja.textContent = e.message; }
+  boton.disabled = false;
+}
+document.getElementById('copiloto-enviar').addEventListener('click', preguntarCopiloto);
+document.getElementById('copiloto-pregunta').addEventListener('keydown', (e) => { if (e.key === 'Enter') preguntarCopiloto(); });
+
 /* ---------------- ALERTAS DE GESTIÓN (reglas fijas de la base; se cierran con nota) ---------------- */
 const ORDEN_SEVERIDAD = { roja: 0, amarilla: 1, baja: 2 };
 async function cargarAlertasSO() {
@@ -837,7 +881,8 @@ async function cargarTodo() {
     cargarEvidencias(),
     cargarLineas(),
     cargarResumenErp(),
-    cargarAlertasSO()
+    cargarAlertasSO(),
+    cargarCopiloto()
   ]);
   pintarGridLineas();
   if (!history.state || !history.state.so) aplicarHashInicial();
