@@ -329,6 +329,12 @@
   .panel-form .fila-botones button{flex:1;}
   select, textarea{width:100%;padding:11px 13px;border:1.5px solid var(--borde);border-radius:9px;font-size:14px;font-family:inherit;background:var(--blanco-hueso);}
   textarea{resize:vertical;min-height:70px;}
+  #copiloto-fab{position:fixed;right:20px;bottom:20px;z-index:900;display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;background:var(--rosa-fuerte);color:#fff;font:inherit;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(216,1,124,.35);cursor:pointer;}
+  #copiloto-fab:hover{filter:brightness(1.08);}
+  #panel-copiloto{position:fixed;right:20px;bottom:84px;z-index:901;width:min(420px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;margin:0;box-shadow:0 12px 32px rgba(0,0,0,.18);}
+  #panel-copiloto[hidden]{display:none;}
+  #panel-copiloto h3{display:flex;align-items:center;gap:8px;}
+  @media (max-width:640px){#copiloto-fab{right:16px;bottom:16px;padding:12px 14px;} #copiloto-fab span{display:none;} #panel-copiloto{right:16px;bottom:76px;}}
 </style>
 </head>
 <body>
@@ -413,15 +419,6 @@
             <div class="desc">Ventas, inventario, contabilidad, nómina</div>
           </div>
         </div>
-      </div>
-
-      <div class="panel-erp" id="panel-copiloto" style="margin-bottom:16px;display:none;">
-        <h3>Pregúntale al SO <span style="font-size:11px;font-weight:400;color:var(--tinta-suave);">piloto · solo lectura</span></h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="copiloto-pregunta" maxlength="500" placeholder="Ej.: ¿Qué documentos vencen este mes?" aria-label="Pregunta" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--borde);border-radius:999px;font:inherit;font-size:14px;" />
-          <button type="button" class="btn-primario" id="copiloto-enviar" style="width:auto;padding:9px 18px;">Preguntar</button>
-        </div>
-        <div id="copiloto-respuesta" style="margin-top:12px;font-size:14px;"></div>
       </div>
 
       <div class="panel-erp" id="panel-alertas-so" style="margin-bottom:16px;">
@@ -542,6 +539,16 @@
       <div id="contenido-detalle-proceso"></div>
     </section>
   </main>
+  <!-- Copiloto flotante: el botón solo aparece si el copiloto está encendido (copiloto_config.activo). -->
+  <button type="button" id="copiloto-fab" aria-haspopup="dialog" aria-controls="panel-copiloto" aria-expanded="false" style="display:none;">💬 <span>Pregúntale al SO</span></button>
+  <div class="panel-erp" id="panel-copiloto" role="dialog" aria-label="Pregúntale al SO" hidden>
+    <h3>Pregúntale al SO <span style="font-size:11px;font-weight:400;color:var(--tinta-suave);">piloto · solo lectura</span><button type="button" id="copiloto-cerrar" aria-label="Cerrar" style="margin-left:auto;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--tinta-suave);">×</button></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input type="text" id="copiloto-pregunta" maxlength="500" placeholder="Ej.: ¿Qué documentos vencen este mes?" aria-label="Pregunta" style="flex:1;min-width:160px;padding:9px 12px;border:1px solid var(--borde);border-radius:999px;font:inherit;font-size:14px;" />
+      <button type="button" class="btn-primario" id="copiloto-enviar" style="width:auto;padding:9px 18px;">Preguntar</button>
+    </div>
+    <div id="copiloto-respuesta" style="margin-top:12px;font-size:14px;"></div>
+  </div>
 </div>
 
 <!-- ===================== FORMULARIOS GENÉRICOS ===================== -->
@@ -703,8 +710,8 @@ function mostrarApp() {
 async function cargarCopiloto() {
   try {
     const { data, error } = await supabase.from('copiloto_config').select('activo').maybeSingle();
-    document.getElementById('panel-copiloto').style.display = (!error && data && data.activo) ? 'block' : 'none';
-  } catch (e) { document.getElementById('panel-copiloto').style.display = 'none'; }
+    document.getElementById('copiloto-fab').style.display = (!error && data && data.activo) ? 'flex' : 'none';
+  } catch (e) { document.getElementById('copiloto-fab').style.display = 'none'; }
 }
 async function preguntarCopiloto() {
   const entrada = document.getElementById('copiloto-pregunta');
@@ -731,6 +738,14 @@ async function preguntarCopiloto() {
   } catch (e) { caja.textContent = e.message; }
   boton.disabled = false;
 }
+function abrirCopiloto(abrir) {
+  const panel = document.getElementById('panel-copiloto'), fab = document.getElementById('copiloto-fab');
+  panel.hidden = !abrir; fab.setAttribute('aria-expanded', String(abrir));
+  if (abrir) document.getElementById('copiloto-pregunta').focus(); else fab.focus();
+}
+document.getElementById('copiloto-fab').addEventListener('click', () => abrirCopiloto(document.getElementById('panel-copiloto').hidden));
+document.getElementById('copiloto-cerrar').addEventListener('click', () => abrirCopiloto(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('panel-copiloto').hidden) abrirCopiloto(false); });
 document.getElementById('copiloto-enviar').addEventListener('click', preguntarCopiloto);
 document.getElementById('copiloto-pregunta').addEventListener('keydown', (e) => { if (e.key === 'Enter') preguntarCopiloto(); });
 
