@@ -9,7 +9,7 @@ Repo `lana-rosa/SO` (público: sin datos personales). Base Supabase del ERP `ngj
 - Seguridad: revisión con IA (no humana) y correcciones aplicadas; manual de consolas `docs/manual-consolas-pendientes.md`.
 - SG-SST: borradores en `docs/borradores/` (paquete con datos de la empresa NO está en el repo: contiene datos personales).
 
-- 8-dic-2026: ícono del SO (pestaña y app) cambiado al logo de LAROVA, copiado del ERP (lana-rosa/SO#5, sw v20); luego bordes suavizados y pestaña redonda con margen (favicon-32/192, sw v21). El ícono de LAROVA/ERP tiene las esquinas dentadas: avisar al chat del ERP.
+- 8-dic-2026: ícono del SO (pestaña y app) cambiado al logo de LAROVA, copiado del ERP (lana-rosa/SO#5, sw v20); luego bordes suavizados y pestaña redonda con margen; final: oveja rosa fuerte sobre blanco con borde rosa (favicon-32/192, sw v22). El ícono de LAROVA/ERP tiene las esquinas dentadas: avisar al chat del ERP.
 
 ## A medias / pendiente
 - **Copiloto (8-dic-2026):** clave `copiloto-SO` de Sara (vence 8-mar-2027) en el secreto `COPILOTO_SO_KEY` (no `ANTHROPIC_API_KEY`: lo lee primero rosina-web). Con sí de Jennifer: tablas aplicadas (`so_copiloto_tablas`, rollback probado), función `copiloto` v1 desplegada, tarjeta publicada (lana-rosa/SO#3) y luego cambiada a botón flotante en todas las vistas (lana-rosa/SO#4, sw v19) y **ENCENDIDO** (`activo=true`, 300.000 tokens/mes, 20 preguntas/día, haiku). Primera pregunta real OK (8-dic, 304 tokens, sin error; respondió «no encontré» y era correcto: 18 documentos en borrador sin fecha, 0 indicadores, 0 alertas). Falta: seguir el piloto y revisar el gasto en la consola (tope USD 5/mes compartido con Rosina). Apagar: `activo=false`. Piloto de 2 semanas.
