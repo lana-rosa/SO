@@ -335,6 +335,7 @@
   #panel-copiloto[hidden]{display:none;}
   #panel-copiloto h3{display:flex;align-items:center;gap:8px;}
   @media (max-width:640px){#copiloto-fab{right:16px;bottom:16px;padding:12px 14px;} #copiloto-fab span{display:none;} #panel-copiloto{right:16px;bottom:76px;}}
+  @media (max-width:640px){.tabla-pi thead{display:none;} .tabla-pi, .tabla-pi tbody, .tabla-pi tr, .tabla-pi td{display:block;width:100%;box-sizing:border-box;} .tabla-pi tr{border-bottom:1px solid var(--borde);padding:8px 0;} .tabla-pi td{padding:4px 14px;border:0;} .tabla-pi td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--tinta-suave);}}
 </style>
 </head>
 <body>
@@ -382,6 +383,7 @@
       <button data-vista="lineas"><span class="ico">◆</span> Líneas Estratégicas</button>
       <button data-vista="documentos"><span class="ico">▭</span> Documentos</button>
       <button data-vista="evidencias"><span class="ico">📎</span> Evidencias</button>
+      <button data-vista="propiedad"><span class="ico">®</span> Propiedad intelectual</button>
     </nav>
     <div class="pie-sidebar">
       <div class="usuario" id="usuario-actual">—</div>
@@ -519,6 +521,16 @@
         <thead><tr><th>Descripción</th><th>Vinculada a</th><th>Subido por</th><th>Fecha</th><th>Archivo</th></tr></thead>
         <tbody id="tabla-evidencias"></tbody>
       </table>
+    </section>
+
+    <!-- ---- PROPIEDAD INTELECTUAL (solo administradoras) ---- -->
+    <section class="vista" data-vista="propiedad">
+      <div class="encabezado-vista"><h2>Propiedad intelectual</h2><p>Marcas, diseños y derechos registrados. El SO avisa 12, 6 y 1 mes antes de la renovación o del vencimiento.</p></div>
+      <div class="barra-lista"><span></span><button class="btn-secundario" id="btn-nueva-propiedad">+ Nuevo registro</button></div>
+      <div style="overflow-x:auto;"><table class="tabla-simple tabla-pi">
+        <thead><tr><th>Tipo</th><th>Nombre</th><th>Certificado</th><th>Vence</th><th>Renovación</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="tabla-propiedad"></tbody>
+      </table></div>
     </section>
 
     <!-- ---- LÍNEAS ESTRATÉGICAS ---- -->
@@ -859,7 +871,7 @@ window.addEventListener('popstate', (e) => { if (sesionActual) dibujarEstado(e.s
 function aplicarHashInicial() {
   const h = decodeURIComponent(location.hash || '').replace(/^#/, '');
   let estado = { so: true, vista: 'dashboard', id: null, n: 0 };
-  const vistasSimples = ['dashboard', 'procesos', 'proyectos', 'riesgos', 'tareas', 'indicadores', 'lineas', 'documentos', 'evidencias'];
+  const vistasSimples = ['dashboard', 'procesos', 'proyectos', 'riesgos', 'tareas', 'indicadores', 'lineas', 'documentos', 'evidencias', 'propiedad'];
   if (h.startsWith('proceso/')) { const p = cacheProcesos.find(x => x.codigo === h.slice(8)); if (p) estado = { so: true, vista: 'detalle-proceso', id: p.id, n: 0 }; }
   else if (h.startsWith('linea/')) { if (cacheLineas.find(x => x.id === h.slice(6))) estado = { so: true, vista: 'detalle-linea', id: h.slice(6), n: 0 }; }
   else if (vistasSimples.includes(h)) estado = { so: true, vista: h, id: null, n: 0 };
@@ -897,7 +909,8 @@ async function cargarTodo() {
     cargarLineas(),
     cargarResumenErp(),
     cargarAlertasSO(),
-    cargarCopiloto()
+    cargarCopiloto(),
+    cargarPropiedad()
   ]);
   pintarGridLineas();
   if (!history.state || !history.state.so) aplicarHashInicial();
@@ -4774,6 +4787,68 @@ async function cargarEvidencias() {
     </tr>`;
   }).join('') || '<tr><td colspan="5" style="color:#6b6270;">Sin evidencias todavía.</td></tr>';
 }
+
+/* ---------------- PROPIEDAD INTELECTUAL (solo administradoras; los avisos los genera el motor de alertas) ---------------- */
+const TIPOS_PI = { marca: 'Marca', diseno_industrial: 'Diseño industrial', derecho_autor: 'Derecho de autor', patente: 'Patente', nombre_dominio: 'Nombre de dominio', otro: 'Otro' };
+const ESTADOS_PI = { vigente: 'Vigente', en_tramite: 'En trámite', en_renovacion: 'En renovación', vencido: 'Vencido', abandonado: 'Abandonado' };
+let cachePropiedad = [];
+const fechaCorta = (f) => f ? new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+async function cargarPropiedad() {
+  const { data, error } = await supabase.from('v_propiedad_intelectual').select('*').order('fecha_vencimiento');
+  const cuerpo = document.getElementById('tabla-propiedad');
+  if (error) { cuerpo.innerHTML = '<tr><td colspan="7" style="color:#6b6270;">Solo las administradoras ven esta sección.</td></tr>'; return; }
+  cachePropiedad = data || [];
+  cuerpo.innerHTML = cachePropiedad.map(r => `
+    <tr>
+      <td data-l="Tipo">${esc(TIPOS_PI[r.tipo] || r.tipo)}</td>
+      <td data-l="Nombre"><strong>${esc(r.nombre)}</strong>${r.clases ? `<div style="font-size:12px;color:var(--tinta-suave);">Clases ${esc(r.clases)}</div>` : ''}</td>
+      <td data-l="Certificado">${esc(r.numero_certificado || '—')}${r.enlace_pdf ? ` · <a href="${esc(r.enlace_pdf)}" target="_blank" rel="noopener" class="enlace-evidencia">PDF ↗</a>` : ''}</td>
+      <td data-l="Vence">${fechaCorta(r.fecha_vencimiento)}</td>
+      <td data-l="Renovación" style="font-size:12.5px;">${r.renovable ? `Desde ${fechaCorta(r.ventana_desde)}<br>Gracia hasta ${fechaCorta(r.gracia_hasta)}` : 'No se renueva'}</td>
+      <td data-l="Estado"><span class="pill">${esc(ESTADOS_PI[r.estado] || r.estado)}</span></td>
+      <td><button type="button" class="btn-editar-fila btn-editar-pi" data-id="${esc(r.id)}" title="Editar">✎</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:#6b6270;">Sin registros todavía.</td></tr>';
+  cuerpo.querySelectorAll('.btn-editar-pi').forEach(b => b.addEventListener('click', () => abrirFormPropiedad(cachePropiedad.find(x => x.id === b.dataset.id))));
+}
+function abrirFormPropiedad(r) {
+  r = r || {};
+  capaForm.classList.add('visible');
+  tituloForm.textContent = r.id ? 'Editar registro' : 'Nuevo registro de propiedad intelectual';
+  const v = (k) => esc(r[k] ?? '');
+  formGenerico.innerHTML = `
+    <div class="campo"><label>Tipo</label><select id="pi-tipo">${Object.entries(TIPOS_PI).map(([k, t]) => `<option value="${k}" ${r.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="campo"><label>Nombre</label><input type="text" id="pi-nombre" required value="${v('nombre')}" placeholder="Ej.: Marca LR Lana Rosa Crochet" /></div>
+    <div class="campo"><label>Número de certificado</label><input type="text" id="pi-numero" value="${v('numero_certificado')}" /></div>
+    <div class="campo"><label>Expediente o solicitud</label><input type="text" id="pi-expediente" value="${v('expediente')}" /></div>
+    <div class="campo"><label>Resolución</label><input type="text" id="pi-resolucion" value="${v('resolucion')}" /></div>
+    <div class="campo"><label>Clases o clasificación</label><input type="text" id="pi-clases" value="${v('clases')}" /></div>
+    <div class="campo"><label>Titular</label><input type="text" id="pi-titular" value="${v('titular')}" /></div>
+    <div class="campo"><label>Vigente desde</label><input type="date" id="pi-inicio" value="${v('fecha_inicio')}" /></div>
+    <div class="campo"><label>Vence</label><input type="date" id="pi-vence" required value="${v('fecha_vencimiento')}" /></div>
+    <div class="campo"><label>¿Se renueva?</label><select id="pi-renovable"><option value="true" ${r.renovable !== false ? 'selected' : ''}>Sí</option><option value="false" ${r.renovable === false ? 'selected' : ''}>No</option></select></div>
+    <div class="campo"><label>Meses antes del vencimiento en que se puede renovar</label><input type="number" id="pi-ventana" min="0" max="24" value="${r.meses_ventana_antes ?? 6}" /></div>
+    <div class="campo"><label>Meses de gracia después del vencimiento</label><input type="number" id="pi-gracia" min="0" max="24" value="${r.meses_gracia ?? 6}" /></div>
+    <div class="campo"><label>Enlace al certificado (Drive)</label><input type="url" id="pi-enlace" value="${v('enlace_pdf')}" placeholder="https://drive.google.com/..." /></div>
+    <div class="campo"><label>Estado</label><select id="pi-estado">${Object.entries(ESTADOS_PI).map(([k, t]) => `<option value="${k}" ${(r.estado || 'vigente') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="campo"><label>Notas</label><textarea id="pi-notas">${v('notas')}</textarea></div>
+    <div class="fila-botones"><button type="button" class="btn-salir" id="f-cancelar">Cancelar</button><button type="submit" class="btn-primario">Guardar</button></div>`;
+  document.getElementById('f-cancelar').addEventListener('click', cerrarForm);
+  formGenerico.onsubmit = async (e) => {
+    e.preventDefault();
+    const val = (id) => document.getElementById(id).value.trim() || null;
+    const fila = {
+      tipo: val('pi-tipo'), nombre: val('pi-nombre'), numero_certificado: val('pi-numero'), expediente: val('pi-expediente'),
+      resolucion: val('pi-resolucion'), clases: val('pi-clases'), titular: val('pi-titular'), fecha_inicio: val('pi-inicio'),
+      fecha_vencimiento: val('pi-vence'), renovable: val('pi-renovable') === 'true',
+      meses_ventana_antes: Number(val('pi-ventana') ?? 6), meses_gracia: Number(val('pi-gracia') ?? 6),
+      enlace_pdf: val('pi-enlace'), estado: val('pi-estado'), notas: val('pi-notas'), actualizado_en: new Date().toISOString()
+    };
+    const { error } = r.id ? await supabase.from('propiedad_intelectual').update(fila).eq('id', r.id) : await supabase.from('propiedad_intelectual').insert(fila);
+    if (error) { alert('No se pudo guardar: ' + error.message); return; }
+    cerrarForm(); cargarPropiedad();
+  };
+}
+document.getElementById('btn-nueva-propiedad').addEventListener('click', () => abrirFormPropiedad());
 
 /* ---------------- FORMULARIOS GENÉRICOS (crear) ---------------- */
 const capaForm = document.getElementById('capa-form');
