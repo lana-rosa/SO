@@ -1,4 +1,4 @@
--- PROPUESTA (14-dic-2026): probada con rollback; se aplica solo con el sí de Jennifer.
+-- APLICADA el 14-dic-2026 con sí de Jennifer (migración so_propiedad_intelectual); prueba previa con rollback OK.
 -- Propiedad intelectual (marcas, diseños, derechos de autor…) con avisos a las administradoras. Encargo de Jennifer (8-dic-2026, vía Orquestador).
 -- Los DATOS reales (titular, números de certificado) NO van en este repositorio público: se cargan directo en la base.
 -- Avisos (motor de alertas diario, 6:30 Bogotá): hito = apertura de la ventana de renovación (si se renueva) o vencimiento (si no).
