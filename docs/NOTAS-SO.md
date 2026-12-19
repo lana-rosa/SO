@@ -1,4 +1,4 @@
-# Notas del chat SO · Fase 0-2 (7-dic-2026)
+# Notas del chat SO · Fase 0-2 (al 19-dic-2026)
 Repo `lana-rosa/SO` (público: sin datos personales). Base Supabase del ERP `ngjoognzvehwjtpqwrqe`, schema `sistema_operativo`. Informe de auditoría: `docs/auditoria-fase0.md`. Cada migración aplicada está en `sql/` con su reversa.
 
 ## Hecho (publicado en main / aplicado en la base, con sí de Jennifer)
@@ -21,7 +21,8 @@ Repo `lana-rosa/SO` (público: sin datos personales). Base Supabase del ERP `ngj
 - Mío sin hacer: huella de PDF con contenido, versión visible en la pantalla de entrada.
 
 ## Decisiones de Jennifer (cortas)
+Copiloto encendido como piloto de 2 semanas (8-dic), botón flotante; ícono del SO = logo LAROVA (pestaña: oveja rosa fuerte sobre blanco). Propiedad intelectual en el SO con avisos 12/6/1 meses (14-dic). Inauguración del 26-dic aplazada sin fecha.
 Dirección = Jennifer y Sara. SO solo para administradoras. Entradas del Dashboard todas como efectivo. Copiloto con la API de Anthropic a nombre del negocio (Sara), no con cuentas personales. Siempre: «¿Lo aplico? Sí o no» antes de tocar la base; confirmación directa en el chat del SO.
 
 ## Texto de arranque (para el chat nuevo)
-Eres el chat del SO (Lana Rosa, LAROVA «Gestión»). Español sencillo; pocos tokens. Lee primero `docs/NOTAS-SO.md` y `docs/RESUMEN-ORQUESTADOR.md` en lana-rosa/SO. El repo es público: nunca subas datos personales ni llaves. No toques la base sin prueba con rollback y el «sí» directo de Jennifer en tu chat; no sábados 9 a. m.–7 p. m. ni 12–13-dic. Pendiente principal: copiloto (rama `fase2-copiloto`): Jennifer debe pasarle a Sara `docs/copiloto-pasos-sara.md`; al decir «llave guardada», pide el sí para desplegar la función y aplicar la SQL. Esperas de Sara: revisión del resumen del Dashboard y consolas; de Jennifer/ARL: SG-SST; del Chat 9 del ERP: permisos anchos. No empieces trabajo nuevo sin preguntar.
+Eres el chat del SO (Lana Rosa, LAROVA «Gestión»). Español sencillo; pocos tokens. Lee primero `docs/NOTAS-SO.md` y `docs/RESUMEN-ORQUESTADOR.md` en lana-rosa/SO. El repo es público: nunca subas datos personales ni llaves. No toques la base sin prueba con rollback y el «sí» directo de Jennifer en tu chat; no sábados 9 a. m.–7 p. m. Con Jennifer: palabras sencillas, una pregunta de sí o no a la vez, foto antes de publicar algo visible y cerrar cada respuesta con la tarea sugerida y su esfuerzo. Pendientes: piloto del copiloto (revisar gasto en la consola de Anthropic y la tabla `copiloto_consultas`; clave vence 8-mar-2027); avisos de propiedad intelectual en el calendario del ERP (coordinar con ERP Menú/Interfaz); aviso al ERP de los bordes dentados del ícono LAROVA. Esperas: Sara (resumen del Dashboard y consolas), Jennifer/ARL (SG-SST), Chat 9 del ERP (permisos anchos). No empieces trabajo nuevo sin preguntar.

@@ -52,3 +52,7 @@ Diseño en docs/copiloto-diseno.md. Jennifer decidió NO hacer por ahora la prue
 
 ## Estado del SO (7-dic-2026) — ver docs/NOTAS-SO.md
 Hecho: control documental, acceso por permisos, Dashboard, buscador, alertas, indicadores, seguridad. A medias: copiloto en la rama `fase2-copiloto` (falta que Sara guarde la llave de la API). Chat renovado por tamaño.
+
+## Estado del SO (19-dic-2026)
+Hecho: copiloto con API de Anthropic encendido (piloto, botón flotante, llave `COPILOTO_SO_KEY`); ícono LAROVA; sección «Propiedad intelectual» con marca y diseño de Rosina y avisos 12/6/1 meses en Alertas de gestión.
+Pendiente: avisos de PI en el calendario del ERP (con ERP Menú/Interfaz); revisar gasto del piloto. Inauguración del 26-dic aplazada sin fecha. Chat renovado: «Chat SO Lana Rosa 2».
